@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Upload, FolderOpen, Settings, Sparkles } from "lucide-react";
+import { Clapperboard, Film, FolderOpen, Mic, Plus, Settings, Sparkles } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -18,9 +18,11 @@ import {
 import { APP_NAME } from "@/lib/app-config";
 
 const navItems = [
-  { title: "Dashboard", href: "/", icon: LayoutDashboard },
-  { title: "Upload", href: "/upload", icon: Upload },
-  { title: "Files", href: "/files", icon: FolderOpen },
+  { title: "Jobs", href: "/", icon: Clapperboard },
+  { title: "New job", href: "/jobs/new", icon: Plus },
+  { title: "Speakers", href: "/speakers", icon: Mic },
+  { title: "Variants", href: "/variants", icon: Film },
+  { title: "Bucket explorer", href: "/files", icon: FolderOpen },
   { title: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -108,7 +110,7 @@ export function AppSidebar() {
 
       <SidebarFooter className="border-t border-sidebar-border px-4 py-3">
         <a
-          href="https://www.backblaze.com/cloud-storage?utm_source=github&utm_medium=referral&utm_campaign=ai_artifacts&utm_content=b2ai-oss-start"
+          href="https://www.backblaze.com/cloud-storage?utm_source=github&utm_medium=referral&utm_campaign=ai_artifacts&utm_content=b2ai-video-dubbing-language-variants"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"

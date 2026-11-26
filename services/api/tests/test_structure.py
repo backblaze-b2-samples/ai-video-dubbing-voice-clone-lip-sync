@@ -100,3 +100,38 @@ def test_all_layers_exist():
         assert layer_dir.exists(), f"Missing layer directory: app/{layer}/"
         init_file = layer_dir / "__init__.py"
         assert init_file.exists(), f"Missing __init__.py in app/{layer}/"
+
+
+# Model libraries are heavy and optional (requirements-model.txt). They may be
+# imported only inside functions under app/repo/, so the API boots, CI runs and
+# every unit test passes without torch or any weights installed.
+HEAVY_MODULES = {
+    "torch", "torchaudio", "transformers", "diffusers", "huggingface_hub", "mediapipe",
+    "cv2", "numpy", "librosa", "soundfile", "melo", "openvoice", "musetalk", "mmpose",
+    "face_alignment",
+}
+
+
+def _module_level_imports(tree: ast.Module) -> list[str]:
+    names: list[str] = []
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            names += [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.append(node.module)
+    return names
+
+
+def test_model_libraries_are_lazy_and_only_in_repo():
+    violations = []
+    for pyfile in _get_python_files(APP_ROOT):
+        rel = pyfile.relative_to(APP_ROOT.parent)
+        tree = ast.parse(pyfile.read_text())
+        top = {m.split(".")[0] for m in _module_level_imports(tree)}
+        for name in sorted(top & HEAVY_MODULES):
+            violations.append(f"{rel}: module-level import of {name}")
+        if pyfile.parent.name != "repo":
+            every = {m.split(".")[0] for m in _get_imports(pyfile)}
+            for name in sorted(every & HEAVY_MODULES):
+                violations.append(f"{rel}: {name} imported outside app/repo/")
+    assert violations == [], "Heavy import violations:\n" + "\n".join(violations)

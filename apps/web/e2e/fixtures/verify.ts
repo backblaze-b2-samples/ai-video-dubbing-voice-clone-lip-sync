@@ -12,8 +12,8 @@
  * Usage:
  *   import { test, expect, diagnosticsSummary } from "../fixtures/verify";
  *
- *   test("upload produces a playable result", async ({ page, diagnostics }) => {
- *     await page.goto("/upload");
+ *   test("a job produces a playable variant", async ({ page, diagnostics }) => {
+ *     await page.goto("/jobs/new");
  *     // ... drive the app ...
  *     expect(diagnosticsSummary(diagnostics)).toBe("clean");
  *   });

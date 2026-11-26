@@ -15,6 +15,8 @@ from app.repo import (
     list_files,
     prewarm_listing,
 )
+from app.repo.dubbing_keys import PREFIX as MANAGED_PREFIX
+from app.repo.dubbing_keys import is_managed
 from app.service.metadata import extract_metadata
 from app.types import FileMetadata, FileMetadataDetail, UploadStats
 from app.types.formatting import humanize_bytes
@@ -46,6 +48,25 @@ class FileNotFoundServiceError(Exception):
         super().__init__(detail)
 
 
+class ManagedKeyError(Exception):
+    """Raised when the explorer tries to delete an object this app manages.
+
+    Deleting a key under `dubbing/` from the bucket explorer would leave a
+    manifest pointing at a missing output, or a job without its consent
+    record. Those objects are removed through their owners instead.
+    """
+
+    def __init__(self, key: str):
+        if key.startswith(f"{MANAGED_PREFIX}consent/"):
+            where = "revoke the speaker on the Speakers page"
+        else:
+            where = "delete the job on its Jobs page"
+        self.detail = (
+            f"{key} is managed by the dubbing app (under {MANAGED_PREFIX}); {where} instead."
+        )
+        super().__init__(self.detail)
+
+
 class FileTooLargeServiceError(Exception):
     """Raised when an object is too large to recompute detailed metadata for.
 
@@ -66,7 +87,7 @@ def validate_key(key: str) -> None:
     `settings.allowed_key_prefix` is empty by default, so any key shape is
     accepted (the by-key routes deliberately support arbitrary folders and
     reserved-word segments). Set it to confine key ops to a prefix like
-    "uploads/" when the bucket also holds non-app data.
+    "dubbing/" when the bucket also holds non-app data.
     """
     if not key:
         raise FileKeyError()
@@ -176,8 +197,11 @@ def get_download_url(key: str) -> str:
 
 
 def remove_file(key: str) -> None:
-    """Validate key and delete the file. Raises RuntimeError on B2 failure."""
+    """Validate key and delete the file. Raises RuntimeError on B2 failure,
+    ManagedKeyError for keys under the app's own `dubbing/` prefix."""
     validate_key(key)
+    if is_managed(key):
+        raise ManagedKeyError(key)
     delete_file(key)
 
 

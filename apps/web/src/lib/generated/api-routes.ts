@@ -11,7 +11,7 @@
 
 /** The verbs this app's routes actually use, narrowed from the contract. */
 export type ApiClientRoute = {
-  method: "delete" | "get" | "post";
+  method: "delete" | "get" | "post" | "put";
   path: string;
 };
 
@@ -24,6 +24,7 @@ export type ApiClientRoute = {
 export const API_CLIENT_ROUTES = {
   fileByKeyDelete: { method: "delete", path: "/files-by-key" },
   legacyFileDelete: { method: "delete", path: "/files/{key}" },
+  jobDelete: { method: "delete", path: "/jobs/{video_id}" },
   files: { method: "get", path: "/files" },
   fileByKeyDetail: { method: "get", path: "/files-by-key/detail" },
   fileByKeyDownload: { method: "get", path: "/files-by-key/download" },
@@ -35,6 +36,18 @@ export const API_CLIENT_ROUTES = {
   fileStats: { method: "get", path: "/files/stats" },
   uploadActivity: { method: "get", path: "/files/stats/activity" },
   health: { method: "get", path: "/health" },
-  uploadPresign: { method: "post", path: "/upload/presign" },
-  uploadVerify: { method: "post", path: "/upload/verify" },
+  jobs: { method: "get", path: "/jobs" },
+  job: { method: "get", path: "/jobs/{video_id}" },
+  models: { method: "get", path: "/models" },
+  speakers: { method: "get", path: "/speakers" },
+  speaker: { method: "get", path: "/speakers/{speaker_id}" },
+  jobCreate: { method: "post", path: "/jobs" },
+  jobRerender: { method: "post", path: "/jobs/{video_id}/languages/{lang}/rerender" },
+  jobReviewLinks: { method: "post", path: "/jobs/{video_id}/review-links" },
+  jobRun: { method: "post", path: "/jobs/{video_id}/run" },
+  sourceUpload: { method: "post", path: "/sources/upload" },
+  speakerCreate: { method: "post", path: "/speakers" },
+  speakerRevoke: { method: "post", path: "/speakers/{speaker_id}/revoke" },
+  speakerReferenceUpload: { method: "post", path: "/speakers/reference-upload" },
+  jobTranslationEdit: { method: "put", path: "/jobs/{video_id}/languages/{lang}/translation" },
 } as const satisfies Record<string, ApiClientRoute>;

@@ -515,7 +515,15 @@ function main() {
   // that wrote as it went would leave the tree half-updated when a later file
   // failed its size guard — which is the kind of quiet mess this whole change
   // exists to remove.
-  const plan = MODULES.map((module) => {
+  // A runbook under infra/<target>/ is generated only for a declared
+  // deployment target: a sample that deploys nowhere (e.g. a GPU-only API)
+  // ships no infra/vercel or infra/railway runbook at all.
+  const modules = MODULES.filter(
+    (module) =>
+      !module.file.startsWith("infra/") ||
+      manifest.deployment_targets.includes(module.file.split("/")[1]),
+  );
+  const plan = modules.map((module) => {
     const { text, changed } = applyRegions(module.file, module.regions, context);
     guardSize(module.file, text);
     return { file: module.file, text, changed };
@@ -547,7 +555,7 @@ function main() {
     }
 
     process.stdout.write(
-      `gen:docs check passed (${MODULES.length + 1} files current against ${DEFAULT_MANIFEST})\n`,
+      `gen:docs check passed (${modules.length + 1} files current against ${DEFAULT_MANIFEST})\n`,
     );
     return;
   }

@@ -1,7 +1,7 @@
 // Single source of truth for app identity. Rename here to rebrand a clone of this starter.
-export const APP_NAME = "Vibe Coding Starter Kit";
+export const APP_NAME = "AI Video Dubbing Voice Clone Lip Sync";
 export const APP_DESCRIPTION =
-  "File management dashboard template powered by Backblaze B2";
+  "Dub videos into several languages with open models, a consented voice clone and lip sync, keeping every variant in Backblaze B2";
 
 /**
  * URL- and storage-safe form of APP_NAME ("My Sample App" -> "my-sample-app").

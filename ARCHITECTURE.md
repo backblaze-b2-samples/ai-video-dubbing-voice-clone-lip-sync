@@ -1,20 +1,23 @@
-<!-- last_verified: 2026-08-06 -->
+<!-- last_verified: 2026-11-26 -->
 # Architecture
 
 ## Components
 
 <!-- gen:begin arch-components -->
-A well-engineered full-stack foundation — dashboard, drag-and-drop upload and a file browser — with Backblaze B2 storage already wired in, so builders skip the boilerplate loop.
+Dub a source video into several languages with open models on one GPU (Whisper, MADLAD-400, OpenVoice V2 with MeloTTS, MuseTalk 1.5), cloning a voice only from a consented reference sample, and keep every stage output and language variant in Backblaze B2 under one job with a manifest.
 
-- **apps/web/** — Next.js 16, React 19, Tailwind v4, shadcn/ui, TanStack Query, Recharts
-  - File Upload (`/upload`) — drag-and-drop upload with real-time progress
-  - File Browser (`/files`) — list, preview, download, delete files
-  - Dashboard (`/`) — stats cards, upload chart, recent uploads
-  - Settings (`/settings`) — theme plus labelled demo preference fields
-- **services/api/** — FastAPI, Python 3.12+, boto3, Pydantic v2, Pillow, pypdf
+- **apps/web/** — Next.js 16, React 19, Tailwind v4, shadcn/ui, TanStack Query
+  - Dubbing Jobs (`/jobs/new`) — transcribe, translate, voice and lip-sync a source video per language
+  - Consented Speakers (`/speakers`) — reference sample plus written consent record, checked before any voice is cloned
+  - Translation Edit and Re-render (`/job`) — fix a translated segment and re-render only that language
+  - Variants and Review Links (`/variants`) — browse AI-dubbed variants and issue presigned review links
+  - Bucket Explorer (`/files`) — browse, preview and download every object in the bucket
+  - Settings (`/settings`) — theme, default languages, translator and review link lifetime
+- **services/api/** — FastAPI, Python 3.12+, boto3, Pydantic v2, PyTorch, Transformers, OpenVoice, MeloTTS, MuseTalk, ffmpeg
   - REST API for every operation the frontend consumes, exported to `docs/api/openapi.json`
   - Backblaze B2 (S3-compatible API) access isolated in the `repo/` layer
-  - Metadata Extraction — image dimensions, EXIF, PDF info, checksums
+  - Job Manifest — per-video record of every stage output, checksum, model revision, license and consent
+  - Metadata Extraction — image dimensions, EXIF, PDF info, checksums in the explorer
   - Structured JSON logging with request tracing, plus `/health` and Prometheus `/metrics`
 - **packages/shared/** — TypeScript types generated from the API contract by `pnpm gen:api`, consumed by `apps/web/` as a workspace dependency (pnpm workspaces)
 <!-- gen:end arch-components -->
@@ -24,22 +27,23 @@ A well-engineered full-stack foundation — dashboard, drag-and-drop upload and 
 The API follows a strict layered architecture:
 
 ```
-types/     Pydantic models — no logic, no imports from other layers
+types/     Pydantic models (manifest, consent record, requests, views), no logic
   |
-config/    Settings (pydantic-settings) — depends only on types
+config/    Settings and the pinned model registry (config/models.py)
   |
-repo/      Data access (boto3 B2 client) — no business logic
+repo/      Every external system: boto3 (B2), ffmpeg, and the lazy model
+           adapters (Whisper, MADLAD/M2M100, MeloTTS+OpenVoice, MuseTalk, MediaPipe)
   |
-service/   Business logic — calls repo, returns types
+service/   Consent gate, jobs, pipeline + stages, job queue, review links
   |
-runtime/   FastAPI routes — calls service, never repo directly
+runtime/   FastAPI routes: map requests to services, errors to HTTP
 ```
 
 ### Layering Rules
 
 1. Dependencies flow downward only: `types` -> `config` -> `repo` -> `service` -> `runtime`
 2. No backward imports (e.g., service must not import from runtime)
-3. `boto3` only allowed in `repo/` layer
+3. `boto3` only in `repo/`; model libraries (torch, transformers, MeloTTS, OpenVoice, MuseTalk, MediaPipe, OpenCV, numpy) only in `repo/` and only inside functions (`tests/test_structure.py::test_model_libraries_are_lazy_and_only_in_repo`), so the API, CI and every unit test run without them
 4. All boundary data uses Pydantic models (no raw dicts across layers)
 5. Authored Python files under `services/api/app/` stay under 300 lines
 
@@ -62,34 +66,20 @@ services/api/
 
 ## Boundary Invariants
 
-- **No external SDK leakage**: `boto3` is only imported in `app/repo/`. All other layers interact with B2 through the repo interface.
-- **No raw dicts at boundaries**: All data crossing layer boundaries uses typed Pydantic models.
-- **No cross-layer mutable state**: Configuration is read-only after init, and no mutable state is shared *between* layers. Intra-layer caches/counters (the listing cache in `repo/list_cache.py`, the B2 connectivity cache in `repo/b2_client.py`, the download counter in `repo/counter.py`, the rate-limit and metrics state in `runtime/`) are module-local and guarded by a `threading.Lock`. The listing cache also owns the only background thread in the app: a stale entry is served immediately while that thread re-scans (stale-while-revalidate), and `main.lifespan` warms it once at startup so no user pays for the cold full-bucket scan.
-- **Validated inputs**: All HTTP inputs validated by FastAPI/Pydantic. File keys reject empty and path-traversal patterns; optional prefix confinement via `ALLOWED_KEY_PREFIX` (off by default).
+- **No external SDK leakage**: `boto3` and every model library are confined to `app/repo/`. Services receive model adapters through `service/adapters.py::ModelAdapters`, which is how unit tests inject fakes.
+- **One model family loaded at a time**: the pipeline runs stage-major and releases each family (`del`, `gc.collect()`, `torch.cuda.empty_cache()`) before the next, so peak GPU memory is the largest single stage.
+- **One GPU job at a time**: `service/job_queue.py` is an in-process FIFO with one worker thread. Live status is in memory; the manifest in B2 is the durable record.
+- **Single manifest writer**: the API process is the only writer of `dubbing/manifests/<video-id>.json`; read-modify-write runs under a per-video lock (`repo/manifest_store.py`). See [docs/RELIABILITY.md](docs/RELIABILITY.md).
+- **Consent before cloning**: `service/consent.py::ConsentService.verify` runs before a job is queued and at the start of the voice stage; the voice stage reads its reference only from the consent record.
+- **Pinned models only**: every load goes through `repo/model_cache.py` with a revision from `config/models.py`; `HF_ENDPOINT` mirrors are refused.
+- **No cross-layer mutable state**: caches and counters are module-local and lock-guarded (listing cache, connectivity cache, download counter, rate limit, metrics, job queue).
+- **Validated inputs**: every id matches `^[a-z0-9][a-z0-9-]{0,62}$`; languages are from the registry; the API mints every object key.
 
 ## Deployment
 
-- **Local dev** — `pnpm dev` runs both services via `concurrently`
-  - Web: `localhost:3000`
-  - API: `localhost:8000`
-- **Railway** — two services from the same repository: `web` builds from the
-  repository root because it consumes `packages/shared`; `api` builds from
-  `services/api`. Each service's versioned config sits at its own root —
-  `railway.json` and `services/api/railway.json` — the default path Railway
-  discovers, so a one-click template deploy inherits the same build, start, and
-  health behavior with nothing to configure by hand. The human-approved
-  staging/production contract lives in [infra/railway/README.md](infra/railway/README.md).
-- **Vercel** — one project using [Vercel Services](https://vercel.com/docs/services):
-  the `web` (Next.js) and `api` (FastAPI) services build from the same repo and
-  share one origin — the web app at `/`, the API under `/api`. The repo-root
-  `vercel.json` declares both services and routes `/api/*` to the API service;
-  the Vercel-only `services/api/index.py` strips the `/api` prefix so FastAPI
-  keeps its native paths (`/health`, `/files`, …). Uploads go directly from the
-  browser to B2 via a presigned PUT (see
-  [File Upload](docs/features/file-upload.md)), so they bypass the Function's
-  4.5 MB payload ceiling entirely — the bucket must allow the deploy origin in
-  its CORS. A two-separate-Projects alternative and the full delivery contract
-  live in [infra/vercel/README.md](infra/vercel/README.md).
+- **Local dev**: `pnpm dev` runs web (`localhost:3000`) and API (`localhost:8000`). The default venv has no model libraries: the UI, uploads, consent records and the bucket explorer work, and a job stops at its first model stage with an install hint.
+- **GPU host**: the API, with `requirements-model.txt` installed in a Python 3.11 venv, runs on a CUDA VM (reference: Vultr A40). The web app runs locally and reaches it through an SSH tunnel. Runbook: [infra/gpu-vm/README.md](infra/gpu-vm/README.md).
+- No serverless target: the API loads PyTorch models in-process. `deployment_targets` in `docs/exec-plans/sample.json` is empty.
 
 External provisioning and deployment remain explicit user-approved actions.
 
@@ -97,45 +87,49 @@ External provisioning and deployment remain explicit user-approved actions.
 
 <!-- gen:begin arch-data-stores -->
 - **Backblaze B2 (S3-compatible API)** — the only data store; there is no application database
-  - Every object this app writes lives under the `uploads/` key prefix of one bucket
+  - Every object this app writes lives under the `dubbing/` key prefix of one bucket
   - Listing, per-key metadata and presigned URLs all come from the S3 surface below
-  - The primary entity is `FileMetadata`; one file is one object
+  - The primary entity is `DubbingManifest`; one dubbing job is one object
 <!-- gen:end arch-data-stores -->
 
 ## External Services
 
 <!-- gen:begin arch-external-services -->
 - **Backblaze B2 (S3-compatible API)** — reached only through `services/api/app/repo/`, using:
-  - `put_object` — store an uploaded object
-  - `presigned PUT` — the browser uploads bytes directly to B2, bypassing the Function payload cap
-  - `list_objects_v2` — the shared full-bucket listing behind the file list and the stats cards
-  - `head_object` — cheap per-key metadata, and the /health connectivity probe
-  - `get_object` — re-read bytes to recompute rich metadata on demand
-  - `presigned GET` — download and inline preview URLs
-  - `delete_object` — remove an object
+  - `presigned PUT` — the browser uploads the source video and the reference sample straight to B2
+  - `head_object` — verify uploads, confirm a finished stage's checksum before skipping it on resume, and the /health probe
+  - `put_object` — store every stage output, consent record, variant and manifest with a sha256
+  - `get_object` — read the inputs of the next stage and the manifest
+  - `list_objects_v2` — list jobs, speakers and variants, and back the full-bucket explorer
+  - `delete_object` — delete a job, revoke a reference sample, replace a stale variant
+  - `presigned GET` — per-variant review links and explorer downloads without a public bucket
 <!-- gen:end arch-external-services -->
 
 ## Trust Boundaries
 
 See [docs/SECURITY.md](docs/SECURITY.md) for full security documentation.
 
-- **Frontend -> API** — CORS-restricted to configured origins. `CORSMiddleware` is registered LAST in `main.py` (outermost) so it wraps **every** response, including uncaught-exception 500s — otherwise the browser would block error responses and the UI would only see an opaque "network error". See [docs/RELIABILITY.md](docs/RELIABILITY.md#error-handling). A per-IP rate-limit middleware sits inner to CORS; see [docs/SECURITY.md](docs/SECURITY.md#rate-limiting).
-- **API -> B2** — authenticated via application keys, signature v4
-- **Client -> B2** — presigned URLs for download (10-min expiry, forced attachment)
+- **Frontend -> API**: CORS-restricted to configured origins; `CORSMiddleware` is outermost so even 500s carry CORS headers ([docs/RELIABILITY.md](docs/RELIABILITY.md#error-handling)). A per-IP rate limiter sits inside it. The API has no authentication: on a GPU host it binds to `127.0.0.1` behind an SSH tunnel.
+- **API -> B2**: application key, SigV4, user agent `b2ai-video-dubbing-language-variants`, endpoint derived from `B2_REGION`.
+- **Browser -> B2**: presigned PUTs (15 min, size and content type signed in) for sources and reference samples; presigned GETs for previews and review links (60 s to 7 days). The bucket stays private.
+- **API -> Hugging Face / GitHub**: pinned revisions only, at setup time; MeloTTS runs Hub-offline.
 
 ## Data Flows
 
-- **Upload**: Browser -> `POST /upload/presign` (API validates the declared file + signs a PUT) -> Browser PUTs bytes **directly to B2** -> `POST /upload/verify` (API HEADs + Range-sniffs the stored object) -> response
-- **List**: Browser -> `GET /files` -> service calls repo -> returns file list
-- **Download**: Browser -> `GET /files/{key}/download` -> service validates key -> repo generates presigned URL -> browser downloads
-- **Delete**: Browser -> `DELETE /files/{key}` -> service validates key -> repo deletes from B2
+- **Add a speaker**: Browser -> `POST /speakers/reference-upload` (presigned PUT) -> PUT to `dubbing/consent/<id>/reference.*` -> `POST /speakers` (API verifies and hashes the sample, writes `consent.json`)
+- **Create a job**: Browser -> `POST /sources/upload` -> PUT to `dubbing/sources/<id>/source.*` -> `POST /jobs` (verify source, consent gate, write manifest, enqueue) -> worker
+- **Run**: worker -> extract (`source-audio.wav`) -> transcribe (`speech-text.json`) -> translate per language (`<lang>/translation.json`) -> consent gate -> voice per language (`<lang>/audio.wav`) -> lip sync per language (`dubbing/variants/<id>/<lang>.mp4`), manifest written after each stage
+- **Fix one language**: `PUT .../translation` (marks voice + lip sync stale) -> `POST .../rerender` (deletes the stale variant, re-runs that language only)
+- **Review**: `POST /jobs/{id}/review-links` -> presigned GETs per variant
+- **Explorer**: `GET /files` lists the whole bucket; deleting under `dubbing/` answers 409
 
 ## Observability
 
-- Structured JSON logging on all requests with `request_id`
-- Request timing middleware (logs duration per request; also the catch-all that converts uncaught exceptions to a typed JSON 500)
-- `/metrics` endpoint (Prometheus format: request count, latency, upload count)
+- Structured JSON logging on all requests with `request_id`; each stage logs failures with the video id
+- Per-stage `seconds` and errors in the manifest; live stage and progress in `GET /jobs/{id}` (`JobView.live`)
+- `/metrics` endpoint (Prometheus format: request count, latency)
 - `/health` endpoint (B2 connectivity check)
+- `scripts/gpu_preflight.py` reports peak VRAM per stage on the GPU host
 
 ## API Contract
 
@@ -158,6 +152,7 @@ still in step.
 | --- | --- | --- |
 | `DELETE /files-by-key` | `DeleteFileResponse` | `fileByKeyDelete` |
 | `DELETE /files/{key}` | `DeleteFileResponse` | `legacyFileDelete` |
+| `DELETE /jobs/{video_id}` | `DeleteJobResponse` | `jobDelete` |
 | `GET /files` | `FileMetadata[]` | `files` |
 | `GET /files-by-key/detail` | `FileMetadataDetail` | `fileByKeyDetail` |
 | `GET /files-by-key/download` | `FileUrlResponse` | `fileByKeyDownload` |
@@ -169,9 +164,21 @@ still in step.
 | `GET /files/stats` | `UploadStats` | `fileStats` |
 | `GET /files/stats/activity` | `DailyUploadCount[]` | `uploadActivity` |
 | `GET /health` | `HealthStatus` | `health` |
+| `GET /jobs` | `JobSummary[]` | `jobs` |
+| `GET /jobs/{video_id}` | `JobView` | `job` |
 | `GET /metrics` | — | _server-only_ |
-| `POST /upload/presign` | `PresignUploadResponse` | `uploadPresign` |
-| `POST /upload/verify` | `FileUploadResponse` | `uploadVerify` |
+| `GET /models` | `ModelCatalog` | `models` |
+| `GET /speakers` | `SpeakerSummary[]` | `speakers` |
+| `GET /speakers/{speaker_id}` | `ConsentRecord` | `speaker` |
+| `POST /jobs` | — | `jobCreate` |
+| `POST /jobs/{video_id}/languages/{lang}/rerender` | — | `jobRerender` |
+| `POST /jobs/{video_id}/review-links` | `ReviewLink[]` | `jobReviewLinks` |
+| `POST /jobs/{video_id}/run` | — | `jobRun` |
+| `POST /sources/upload` | `PresignUploadResponse` | `sourceUpload` |
+| `POST /speakers` | — | `speakerCreate` |
+| `POST /speakers/{speaker_id}/revoke` | `ConsentRecord` | `speakerRevoke` |
+| `POST /speakers/reference-upload` | `PresignUploadResponse` | `speakerReferenceUpload` |
+| `PUT /jobs/{video_id}/languages/{lang}/translation` | `JobView` | `jobTranslationEdit` |
 <!-- gen:end arch-api-contract -->
 
 ## Canonical Files
@@ -198,17 +205,20 @@ Generated — **never hand-edit**; change the source and re-run the command:
 - `packages/shared/src/generated/api-types.ts` — `pnpm gen:api`
 - `apps/web/src/lib/generated/api-routes.ts` — `pnpm gen:api`
 - `apps/web/src/lib/generated/query-keys.ts` — `pnpm gen:api`
-- The marker-delimited regions of this file, `AGENTS.md`, `README.md` and the 2 `infra/` runbooks — `pnpm gen:docs`
+- The marker-delimited regions of this file, `AGENTS.md`, `README.md` and the 0 `infra/` runbooks — `pnpm gen:docs`
 <!-- gen:end arch-canonical-files -->
 
 ## Core Features
 
 <!-- gen:begin arch-core-features -->
-- [File Upload](docs/features/file-upload.md) — drag-and-drop upload with real-time progress
-- [File Browser](docs/features/file-browser.md) — list, preview, download, delete files
-- [Dashboard](docs/features/dashboard.md) — stats cards, upload chart, recent uploads
-- [Metadata Extraction](docs/features/metadata-extraction.md) — image dimensions, EXIF, PDF info, checksums
-- [Settings](docs/features/settings.md) — theme plus labelled demo preference fields
+- [Dubbing Jobs](docs/features/dubbing-jobs.md) — transcribe, translate, voice and lip-sync a source video per language
+- [Consented Speakers](docs/features/speakers-consent.md) — reference sample plus written consent record, checked before any voice is cloned
+- [Job Manifest](docs/features/manifest.md) — per-video record of every stage output, checksum, model revision, license and consent
+- [Translation Edit and Re-render](docs/features/translation-edit-rerender.md) — fix a translated segment and re-render only that language
+- [Variants and Review Links](docs/features/variants-review.md) — browse AI-dubbed variants and issue presigned review links
+- [Bucket Explorer](docs/features/file-browser.md) — browse, preview and download every object in the bucket
+- [Metadata Extraction](docs/features/metadata-extraction.md) — image dimensions, EXIF, PDF info, checksums in the explorer
+- [Settings](docs/features/settings.md) — theme, default languages, translator and review link lifetime
 <!-- gen:end arch-core-features -->
 
 ## References
@@ -217,6 +227,4 @@ Generated — **never hand-edit**; change the source and re-run the command:
 - [docs/SECURITY.md](docs/SECURITY.md) — security principles and implementation
 - [docs/RELIABILITY.md](docs/RELIABILITY.md) — reliability expectations
 - [AGENTS.md](AGENTS.md) — architectural invariants and agent instructions
-- [infra/vercel/README.md](infra/vercel/README.md) — Vercel deployment contract
-- [infra/railway/README.md](infra/railway/README.md) — Railway delivery contract
 <!-- gen:end arch-references -->

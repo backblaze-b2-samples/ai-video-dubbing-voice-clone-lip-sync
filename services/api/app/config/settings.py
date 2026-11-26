@@ -38,11 +38,11 @@ class Settings(BaseSettings):
     # app-config.ts, so this is the backend's declaration of the same slug:
     # keep it equal to the package name, and derive identifiers from it rather
     # than writing a second name a rename sweep has to know about.
-    app_slug: str = "vibe-coding-starter-kit"
+    app_slug: str = "ai-video-dubbing-voice-clone-lip-sync"
 
     api_port: int = 8000
     # Interactive API docs (/docs, /redoc, /openapi.json). On by default for
-    # local dev and starter-kit exploration; set false to hide the full API
+    # local dev; set false to hide the full API
     # surface in production.
     enable_docs: bool = True
     # Explicit allowlist by default — covers Next on :3000 and the
@@ -55,17 +55,38 @@ class Settings(BaseSettings):
     # listing each one. NEVER ship this to production.
     api_cors_origin_regex: str = ""
 
-    # Upload limits
+    # Explorer "detailed metadata" re-reads a whole object into memory, so it
+    # refuses objects above this size.
     max_file_size: int = 100 * 1024 * 1024  # 100MB
-    # TTL for the presigned PUT the browser uploads directly to B2 with. Long
-    # enough for a big file on a slow link, short enough that a leaked URL is a
-    # narrow, single-key, single-size window.
+    # TTL for the presigned PUT the browser uploads a source video or a
+    # reference sample with.
     presign_upload_expiry_seconds: int = 900  # 15 minutes
+
+    # --- Dubbing -----------------------------------------------------------
+    # Upload ceilings for the two kinds of file the browser sends to B2.
+    max_source_bytes: int = 1024 * 1024 * 1024  # 1 GiB source video
+    max_reference_bytes: int = 50 * 1024 * 1024  # 50 MiB reference sample
+    # `auto` picks CUDA, then Apple MPS, then CPU. `cuda`, `mps`, `cpu` force it.
+    dubbing_device: str = "auto"
+    # Default translator: `madlad400-3b-mt` or `m2m100-1.2b` (smaller GPUs).
+    translator: str = "madlad400-3b-mt"
+    # MuseTalk lip sync runs on CUDA. Without CUDA a lip-sync job muxes the
+    # dubbed audio onto the source video instead; `1` forces a slow CPU try.
+    lipsync_allow_cpu: bool = False
+    # Default and ceiling for presigned review links (S3 SigV4 caps at 7 days).
+    review_link_ttl_seconds: int = 3600
+    # Model mirrors are refused: anything other than huggingface.co fails fast.
+    hf_endpoint: str = ""
+    # Test hook for the live resume test: stop the run after this stage.
+    dubbing_stop_after: str = ""
+    # Scratch directory for stage inputs/outputs while a job runs. B2 is the
+    # store of record; this is wiped per job.
+    dubbing_work_dir: str = ".data/dubbing-work"
 
     # Optional confinement for key-addressed reads/deletes. Empty by default so
     # the by-key routes accept any key shape (they deliberately support nested
     # folders and reserved-word segments). Point a fork at a bucket shared with
-    # other data? Set to e.g. "uploads/" to restrict all key ops to app uploads.
+    # other data? Set to e.g. "dubbing/" to restrict all key ops to this app.
     allowed_key_prefix: str = ""
 
     # Full-bucket listing cache (repo/list_cache.py). Both /files and

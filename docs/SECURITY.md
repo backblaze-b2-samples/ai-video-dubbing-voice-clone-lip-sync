@@ -1,99 +1,83 @@
-<!-- last_verified: 2026-07-30 -->
+<!-- last_verified: 2026-11-26 -->
 # Security
 
-Security principles and implementation for the vibe-coding-starter-kit.
+Security principles and implementation for the ai-video-dubbing-voice-clone-lip-sync sample.
 
 ## Trust Boundaries
 
-- **Frontend -> API**: CORS-restricted to configured origins, scoped to `GET/POST/DELETE/OPTIONS`. `allow_credentials` is `False` (no cookie/session auth today); enable it only alongside real auth and a tightened origin allowlist.
-- **API -> B2**: Authenticated via `B2_APPLICATION_KEY_ID` + `B2_APPLICATION_KEY`, signature v4
-- **Client -> B2**: Presigned URLs for download (10-min expiry, `Content-Disposition: attachment`) and for direct upload (short-lived PUT with the size and content-type signed in, so B2 rejects a mismatched body)
+- **Frontend -> API**: CORS-restricted to configured origins, scoped to `GET/POST/PUT/DELETE/OPTIONS`. `allow_credentials` is `False` (no cookie/session auth).
+- **API -> B2**: `B2_APPLICATION_KEY_ID` + `B2_APPLICATION_KEY`, SigV4, user agent `b2ai-video-dubbing-language-variants`, endpoint derived from `B2_REGION`.
+- **Browser -> B2**: presigned PUTs for sources and reference samples (15 min, size and content type signed in, so B2 rejects a mismatched body) and presigned GETs for previews, downloads and review links. **No public bucket**: nothing in the app needs `B2_PUBLIC_URL_BASE`.
+- **API -> model sources**: models download only from huggingface.co (and GitHub for code) at pinned revisions; `HF_ENDPOINT` pointing at a mirror is refused (`repo/model_cache.py::check_hf_endpoint`). `face_landmarker.task` is verified by SHA-256 and S3FD weights by their hash prefix.
 
 ## Authentication & Multi-Tenancy
 
-- **No auth by design.** The file API (`/files`, `/files-by-key`, `/upload/presign`, `/upload/verify`) is unauthenticated and bucket-wide — any client can list, download, delete, and (via presign) upload objects. Acceptable for a single-tenant demo; the rate limiter guards the open endpoints.
-- **Adding auth to a clone does not close this automatically.** A login screen alone leaves an open, cross-user file API. You must both (1) require auth on every file route and (2) scope listings and reads to the caller's own prefixes — skipping either lets one signed-in user read and delete another's files. See the co-located notes in `runtime/files.py` and `service/files.py`.
+- **No auth by design.** Every route (jobs, speakers, uploads, explorer) is unauthenticated and bucket-wide. On a GPU host the API binds to `127.0.0.1` and is reached through an SSH tunnel ([infra/gpu-vm/README.md](../infra/gpu-vm/README.md)); never expose it on a public interface.
+- Adding auth to a clone does not close this automatically: require auth on every route **and** scope listings, jobs and speakers to the caller, or one user can read, run and delete another's jobs.
+
+## Voice Consent Gate
+
+- A voice is cloned only from a reference sample stored with a consent record (`dubbing/consent/<speaker-id>/consent.json`): exact statement, signer, date, and the reference's SHA-256. The API rejects an empty statement or signer, and `confirm_consent` must be `true`.
+- `ConsentService.verify` runs before a job is queued and again at the start of the voice stage, before any voice model loads. Missing, revoked or mismatched records answer `409 consent_required | consent_revoked | consent_mismatch`; the job records `status=refused`.
+- The voice stage takes its tone color only from the consent record's reference key; no code path extracts a voice from the source video (asserted in `tests/test_pipeline.py`).
+- Revocation sets `revoked_at` and deletes the reference sample. Consent records are never edited.
+
+## AI Labelling
+
+Every variant carries the AI-dubbed label in B2 object metadata (`ai-dubbed`, `ai-label`, `consent-sha256`), in MP4 container tags (`comment=AI-dubbed`, `ai_dubbed=true`, `ai_label=AI-dubbed`) and in the manifest; every audio output carries `ai-generated: true`. Review links name the label in the downloaded filename.
+
+## Review Links
+
+- Presigned GETs with `Content-Disposition: inline`, one per variant, created on request and never cached by the UI.
+- Lifetime clamped to 60 s .. 604800 s (7 days, the SigV4 maximum); default 3600 s (`REVIEW_LINK_TTL_SECONDS`). Anyone holding a link can watch that one variant until it expires.
 
 ## Upload Validation
 
-Uploads go directly from the browser to B2, so the API validates at two points:
-`/upload/presign` (before any bytes) and `/upload/verify` (after the PUT).
+Sources and reference samples go directly from the browser to B2; the API validates twice:
 
-- Filename sanitization: path traversal, null bytes, unsafe chars stripped; the API mints the object key (`uploads/{sanitised}`), so the client never chooses it
-- MIME/extension consistency check against the allowlist (at presign)
-- Size enforcement: the declared size is signed into the presigned PUT as `Content-Length`, so B2 rejects a body of any other size with `403`; the API refuses to presign a size above the 100MB default
-- Content-type allowlist (images, PDFs, text, archives, audio/video), also signed into the PUT. **SVG is excluded** — it can embed `<script>` that executes when served from a public bucket URL (stored XSS). Re-add only with server-side sanitization.
-- **Magic-byte signature check** (at verify): a `Range` GET fetches the leading bytes and confirms they match the declared type, so a script payload can't masquerade as `image/png`; a mismatch deletes the object. Text-like types (plain/CSV/JSON) have no signature and skip this check.
-- Empty file rejection (at presign)
-- The `/upload/presign` endpoint hands out short-lived, single-key, size- and type-bound B2 write URLs. Like the rest of the API it is unauthenticated, and it is guarded by the write rate limiter.
+- At presign: the API mints the key (`dubbing/sources/<video-id>/source.<ext>`, `dubbing/consent/<speaker-id>/reference.<ext>`); the client never chooses it. Ids must match `^[a-z0-9][a-z0-9-]{0,62}$`. Type allow-lists (mp4/mov/webm; wav/mp3/m4a), size ceilings (1 GiB source, 50 MiB reference), empty files rejected.
+- After the PUT (`POST /jobs`, `POST /speakers`): HEAD for size and type, then a `Range` GET of the leading bytes for a magic-byte check.
+
+## Bucket Explorer Guard
+
+`DELETE /files/{key}` and `DELETE /files-by-key` answer `409` for any key under `dubbing/`, so the explorer cannot leave a manifest pointing at a missing output or a job without its consent record. Jobs are deleted from the Jobs page (consent records untouched); speakers are revoked from the Speakers page.
 
 ## Rate Limiting
 
-- Per-IP fixed-window limiter (`app/runtime/ratelimit.py`), configurable via `RATE_LIMIT_PER_MINUTE` (reads) and `RATE_LIMIT_WRITE_PER_MINUTE` (uploads/deletes/downloads). Guards against DoS and Backblaze transaction/egress cost amplification on the unauthenticated endpoints.
-- In-process, per replica. Horizontal scaling needs a shared store (e.g. Redis) — see [RELIABILITY.md](RELIABILITY.md).
+- Per-IP fixed-window limiter (`app/runtime/ratelimit.py`), `RATE_LIMIT_PER_MINUTE` (reads) and `RATE_LIMIT_WRITE_PER_MINUTE` (POST, PUT and DELETE requests, downloads, previews and detail). In-process per replica.
+- Only one job runs at a time (one worker thread), which bounds GPU use regardless of request rate.
 
 ## File Key Validation
 
-- Empty keys rejected
-- Path traversal patterns rejected (`../`, `%2e%2e`, backslashes, null bytes)
-- Optional prefix confinement: set `ALLOWED_KEY_PREFIX` (e.g. `uploads/`) to restrict key-addressed reads/deletes when the bucket is shared with other workloads. Empty by default — the by-key routes otherwise accept arbitrary folder and reserved-word keys by design.
-
-## Download Safety
-
-- Presigned URLs force `Content-Disposition: attachment`
-- Prevents inline rendering of user-uploaded content (XSS mitigation)
+- Empty keys and path traversal patterns (`../`, `%2e%2e`, backslashes, null bytes) rejected
+- Optional prefix confinement: `ALLOWED_KEY_PREFIX` (e.g. `dubbing/`) restricts key-addressed explorer reads when the bucket is shared with other workloads
 
 ## Response Hardening
 
-- Baseline headers on every API response: `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`
-- Interactive API docs (`/docs`, `/redoc`, `/openapi.json`) are on by default but can be disabled with `ENABLE_DOCS=false` to hide the API surface in production
+- `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` on every API response
+- `/docs`, `/redoc`, `/openapi.json` can be disabled with `ENABLE_DOCS=false`
 
 ## CI Permissions
 
-- `.github/workflows/ci.yml` sets `permissions: contents: read` at the workflow level, so `GITHUB_TOKEN` is read-only in every job. Without an explicit block the token inherits the repository default, which can be read/write — a compromised dependency or action could then push commits or edit issues.
-- Widen per job, never at the top level: a job that must write (annotations, PR comments, releases) gets its own `permissions` block scoped to just that need.
+- `.github/workflows/ci.yml` sets `permissions: contents: read`; widen per job, never at the top level. CI installs no model weights and needs no secrets.
 
 ## Secrets Management
 
-- All secrets loaded via environment variables (pydantic-settings)
-- Never committed to source control
-- `.env.example` documents required variables without values
+- All secrets come from environment variables (pydantic-settings); `.env.example` documents them without values
+- `HF_TOKEN` is optional (no model is gated) and is never logged
 
 ## Dependency and Secret Detection
 
-- [`.github/dependabot.yml`](../.github/dependabot.yml) opens weekly update
-  PRs for the root pnpm workspace and `services/api` Python dependencies. Review
-  each dependency and lockfile change before merging.
-- [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) runs a pinned
-  `detect-secrets` hook against staged changes. It is a lightweight local guard,
-  not a reason to commit a secret baseline or scan findings. The generated pnpm
-  lockfile is excluded because its integrity hashes are not credentials.
-- GitHub secret scanning and push protection are provider-level settings. A
-  repository or organization administrator should enable them when available;
-  their state cannot be enforced by repository files. Do not represent those
-  settings as enabled until an administrator confirms them.
-
-## Deployment Configuration
-
-The [Railway](../infra/railway/README.md) and
-[Vercel](../infra/vercel/README.md) delivery contracts are the canonical
-locations for production variable classification and environment access rules.
-In particular, `B2_APPLICATION_KEY_ID` and `B2_APPLICATION_KEY` are secrets; the web
-service's `NEXT_PUBLIC_API_URL` is intentionally public build-time
-configuration and must never contain a credential. Keep production variables,
-logs, and metrics restricted to authorized operators.
+- [`.github/dependabot.yml`](../.github/dependabot.yml) opens weekly update PRs for the pnpm workspace and `services/api`.
+- [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) runs a pinned `detect-secrets` hook on staged changes.
+- `requirements-model.txt` and `requirements-model-git.txt` pin every model-stack package (and git commit) exactly; `tests/test_dependency_lock.py` enforces it.
 
 ## Agent Security Rules
 
 - Never commit `.env`, credentials, or API keys
-- Never print them either — the canonical rule lives in
-  [AGENTS.md §12 — Secret Handling](../AGENTS.md#12-secret-handling) (agents
-  read AGENTS.md first); don't restate it here, it only drifts. The link is
-  anchored and `pnpm check:agent-docs` verifies that it still resolves, so
-  renumbering that section fails the build instead of silently dropping the
-  reader at the top of the file
+- Never print them either: the canonical rule lives in
+  [AGENTS.md §12 — Secret Handling](../AGENTS.md#12-secret-handling); `pnpm check:agent-docs`
+  verifies the anchor still resolves
 - The user request and trusted repository instructions are authoritative; see
-  [AGENTS.md — Instruction Authority](../AGENTS.md#instruction-authority).
-- Never weaken validation without explicit instruction
-- Never bypass CORS, auth, or input sanitization
-- Always validate at system boundaries
+  [AGENTS.md — Instruction Authority](../AGENTS.md#instruction-authority)
+- Never weaken validation, the consent gate or the explorer guard without explicit instruction

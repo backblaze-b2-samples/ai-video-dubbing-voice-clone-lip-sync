@@ -54,6 +54,9 @@ test-results/
 # `git add -A` in the app's own repo cannot sweep one into a commit.
 apps/web/e2e/verify/
 
+# Vendored model code (MuseTalk, cloned at a pinned commit by `pnpm models:setup`)
+services/api/.vendor/
+
 # B2 / AWS
 .aws/
 

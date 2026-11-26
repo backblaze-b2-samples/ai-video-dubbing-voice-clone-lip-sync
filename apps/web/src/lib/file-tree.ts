@@ -1,4 +1,4 @@
-import type { FileMetadata } from "@vibe-coding-starter-kit/shared";
+import type { FileMetadata } from "@ai-video-dubbing-voice-clone-lip-sync/shared";
 
 export interface TreeFolder {
   type: "folder";

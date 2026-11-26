@@ -8,6 +8,53 @@
 // contract. To change what is here, change the FastAPI route or Pydantic
 // model and re-run `pnpm contract:export && pnpm gen:api`.
 
+/**
+ * `dubbing/consent/<speaker-id>/consent.json`. Evidence: never rewritten,
+ * only revoked.
+ */
+export interface ConsentRecord {
+  consent_statement: string;
+  created_at: string;
+  display_name: string;
+  reference_key: string;
+  reference_sha256: string;
+  revoked_at: string | null;
+  scope: string;
+  signed_at: string;
+  signed_by: string;
+  speaker_id: string;
+}
+
+/** The consent record a job's voice was cloned under, frozen at job time. */
+export interface ConsentRef {
+  key: string;
+  reference_key: string;
+  reference_sha256: string;
+  sha256: string;
+  signed_at: string;
+}
+
+export interface CreateJobRequest {
+  lip_sync?: boolean;
+  source_key: string;
+  source_lang?: string | null;
+  speaker_id: string;
+  target_languages: string[];
+  translator?: string | null;
+  video_id: string;
+}
+
+export interface CreateSpeakerRequest {
+  /** The 'I am the speaker, or I hold the speaker's written consent' box. */
+  confirm_consent: boolean;
+  consent_statement: string;
+  display_name: string;
+  reference_key: string;
+  signed_at: string;
+  signed_by: string;
+  speaker_id: string;
+}
+
 /** One day's upload count, for the dashboard activity chart. */
 export interface DailyUploadCount {
   date: string;
@@ -18,6 +65,31 @@ export interface DailyUploadCount {
 export interface DeleteFileResponse {
   deleted: boolean;
   key: string;
+}
+
+export interface DeleteJobResponse {
+  deleted_keys: string[];
+  video_id: string;
+}
+
+/** Per-video record of every stage output, checksum, model and consent. */
+export interface DubbingManifest {
+  ai_dubbed: boolean;
+  consent: ConsentRef;
+  created_at: string;
+  lip_sync: boolean;
+  schema_version: number;
+  source: SourceInfo;
+  source_lang: string | null;
+  speaker_id: string;
+  stages: StageRecord[];
+  status: string;
+  target_languages: string[];
+  translator: string;
+  updated_at: string;
+  variants: VariantRecord[];
+  video_id: string;
+  warnings: string[];
 }
 
 /** One stored object as the file list and the by-key metadata route see it. */
@@ -77,20 +149,6 @@ export interface FileMetadataDetail {
   uploaded_at: string;
 }
 
-/** The stored object as `POST /upload/verify` reports it back. */
-export interface FileUploadResponse {
-  content_type: string;
-  filename: string;
-  key: string;
-  /** Rich metadata, when extraction succeeded for this type. */
-  metadata: FileMetadataDetail | null;
-  size_bytes: number;
-  size_human: string;
-  uploaded_at: string;
-  /** Public object URL when the bucket is public, else null. */
-  url: string | null;
-}
-
 /** A short-lived presigned GET for downloading or previewing one object. */
 export interface FileUrlResponse {
   /**
@@ -116,11 +174,51 @@ export interface HealthStatus {
   status: string;
 }
 
-/** What the browser declares before uploading directly to B2. */
-export interface PresignUploadRequest {
-  content_type: string;
-  filename: string;
-  size_bytes: number;
+export interface JobSummary {
+  languages: string[];
+  speaker_id: string;
+  stages_done: number;
+  stages_total: number;
+  status: string;
+  updated_at: string;
+  video_id: string;
+}
+
+export interface JobView {
+  live: LiveStatus;
+  manifest: DubbingManifest;
+  speech_text: SpeechText | null;
+  translations: Record<string, TranslationDoc>;
+}
+
+/** In-process view of the worker, never persisted. */
+export interface LiveStatus {
+  current_language: string | null;
+  current_stage: string | null;
+  error: string | null;
+  /** 0..1 share of the job's stages finished. */
+  progress: number;
+  state: string;
+}
+
+export interface ModelCatalog {
+  device: string;
+  languages: string[];
+  lipsync_available: boolean;
+  review_link_ttl_seconds: number;
+  stages: ModelInfo[];
+  translator: string;
+}
+
+export interface ModelInfo {
+  id: string;
+  language: string | null;
+  license: string;
+  loaded: boolean;
+  revision: string;
+  role: string;
+  source: string;
+  stage: string;
 }
 
 /**
@@ -141,6 +239,98 @@ export interface PresignUploadResponse {
   url: string;
 }
 
+export interface ReferenceUploadRequest {
+  content_type: string;
+  filename: string;
+  size_bytes: number;
+  speaker_id: string;
+}
+
+export interface ReviewLink {
+  ai_label: string;
+  expires_at: string;
+  key: string;
+  language: string;
+  lip_synced: boolean;
+  url: string;
+}
+
+export interface ReviewLinkRequest {
+  expires_in_seconds?: number;
+}
+
+export interface SegmentEdit {
+  index: number;
+  text: string;
+}
+
+export interface SourceInfo {
+  duration_s: number;
+  fps: number;
+  key: string;
+  sha256: string;
+  size_bytes: number;
+}
+
+export interface SourceUploadRequest {
+  content_type: string;
+  filename: string;
+  size_bytes: number;
+  video_id: string;
+}
+
+export interface SpeakerSummary {
+  display_name: string;
+  reference_key: string;
+  revoked: boolean;
+  signed_at: string;
+  speaker_id: string;
+}
+
+/** `speech-text.json`: the timed transcript of the source audio. */
+export interface SpeechText {
+  language: string;
+  model: string;
+  segments: TimedSegment[];
+}
+
+export interface StageRecord {
+  error: string | null;
+  finished_at: string | null;
+  /** Null for shared stages. */
+  language: string | null;
+  model: string | null;
+  model_license: string | null;
+  model_revision: string | null;
+  output_key: string | null;
+  seconds: number | null;
+  sha256: string | null;
+  size_bytes: number | null;
+  stage: string;
+  started_at: string | null;
+  status: string;
+}
+
+export interface TimedSegment {
+  end: number;
+  index: number;
+  start: number;
+  text: string;
+}
+
+/** `<lang>/translation.json`: timed segments in the target language. */
+export interface TranslationDoc {
+  edited: boolean;
+  language: string;
+  model: string;
+  segments: TimedSegment[];
+  source_language: string;
+}
+
+export interface TranslationEdit {
+  segments: SegmentEdit[];
+}
+
 /** Aggregate bucket figures behind the dashboard stat cards. */
 export interface UploadStats {
   total_downloads: number;
@@ -158,7 +348,12 @@ export interface ValidationError {
   type: string;
 }
 
-/** Sent after the direct PUT so the API can inspect the stored object. */
-export interface VerifyUploadRequest {
+export interface VariantRecord {
+  ai_dubbed: boolean;
+  ai_label: string;
   key: string;
+  language: string;
+  lip_synced: boolean;
+  sha256: string;
+  size_bytes: number;
 }

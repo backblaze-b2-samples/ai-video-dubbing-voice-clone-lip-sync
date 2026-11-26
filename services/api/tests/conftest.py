@@ -92,3 +92,16 @@ def isolate_download_counter(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "download_count_file", str(counter_path))
     monkeypatch.setattr(counter, "_count", 0)
     yield
+
+
+@pytest.fixture(autouse=True)
+def services(tmp_path):
+    """Every test gets fake dubbing services: an in-memory store, fake model
+    adapters, and an inline job queue. Nothing reaches B2 or loads a model."""
+    from app.service import container
+    from tests.fakes import make_services
+
+    built = make_services(tmp_path)
+    container.set_services(built)
+    yield built
+    container.set_services(None)

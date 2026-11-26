@@ -1,4 +1,23 @@
 from app.types.base import ResponseModel
+from app.types.dubbing import (
+    ConsentRef,
+    CreateJobRequest,
+    DeleteJobResponse,
+    DubbingManifest,
+    JobSummary,
+    JobView,
+    LiveStatus,
+    ReviewLink,
+    ReviewLinkRequest,
+    SegmentEdit,
+    SourceInfo,
+    SpeechText,
+    StageRecord,
+    TimedSegment,
+    TranslationDoc,
+    TranslationEdit,
+    VariantRecord,
+)
 from app.types.errors import ErrorResponse
 from app.types.files import (
     DeleteFileResponse,
@@ -7,26 +26,53 @@ from app.types.files import (
     FileUrlResponse,
 )
 from app.types.health import HealthStatus
-from app.types.stats import DailyUploadCount, UploadStats
-from app.types.upload import (
-    FileUploadResponse,
-    PresignUploadRequest,
-    PresignUploadResponse,
-    VerifyUploadRequest,
+from app.types.speakers import (
+    CONSENT_SCOPE,
+    ConsentRecord,
+    CreateSpeakerRequest,
+    ModelCatalog,
+    ModelInfo,
+    ReferenceUploadRequest,
+    SourceUploadRequest,
+    SpeakerSummary,
 )
+from app.types.stats import DailyUploadCount, UploadStats
+from app.types.upload import PresignUploadResponse
 
 __all__ = [
+    "CONSENT_SCOPE",
+    "ConsentRecord",
+    "ConsentRef",
+    "CreateJobRequest",
+    "CreateSpeakerRequest",
     "DailyUploadCount",
     "DeleteFileResponse",
+    "DeleteJobResponse",
+    "DubbingManifest",
     "ErrorResponse",
     "FileMetadata",
     "FileMetadataDetail",
-    "FileUploadResponse",
     "FileUrlResponse",
     "HealthStatus",
-    "PresignUploadRequest",
+    "JobSummary",
+    "JobView",
+    "LiveStatus",
+    "ModelCatalog",
+    "ModelInfo",
     "PresignUploadResponse",
+    "ReferenceUploadRequest",
     "ResponseModel",
+    "ReviewLink",
+    "ReviewLinkRequest",
+    "SegmentEdit",
+    "SourceInfo",
+    "SourceUploadRequest",
+    "SpeakerSummary",
+    "SpeechText",
+    "StageRecord",
+    "TimedSegment",
+    "TranslationDoc",
+    "TranslationEdit",
     "UploadStats",
-    "VerifyUploadRequest",
+    "VariantRecord",
 ]

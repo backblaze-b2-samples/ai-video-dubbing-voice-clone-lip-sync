@@ -11,6 +11,7 @@ from app.service.files import (
     FileKeyError,
     FileNotFoundServiceError,
     FileTooLargeServiceError,
+    ManagedKeyError,
     get_download_url,
     get_file,
     get_file_detail,
@@ -80,6 +81,8 @@ def _delete_file_response(key: str) -> DeleteFileResponse:
         remove_file(key)
     except FileKeyError as e:
         raise HTTPException(status_code=400, detail=e.detail) from None
+    except ManagedKeyError as e:
+        raise HTTPException(status_code=409, detail=e.detail) from None
     except RuntimeError:
         raise HTTPException(status_code=500, detail="Failed to delete file") from None
     logger.info("File deleted: key=%s", key)
@@ -135,6 +138,8 @@ def get_file_detail_by_key_endpoint(key: str):
 
 @router.delete("/files-by-key", response_model=DeleteFileResponse)
 def delete_file_by_key_endpoint(key: str):
+    """Delete one object. Keys under `dubbing/` answer 409: delete a job or
+    revoke a speaker instead, so no manifest is left pointing at nothing."""
     return _delete_file_response(key)
 
 

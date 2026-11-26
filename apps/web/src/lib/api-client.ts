@@ -1,14 +1,23 @@
 import type {
+  ConsentRecord,
+  CreateJobRequest,
+  CreateSpeakerRequest,
   DailyUploadCount,
   DeleteFileResponse,
+  DeleteJobResponse,
   FileMetadata,
   FileMetadataDetail,
-  FileUploadResponse,
   FileUrlResponse,
   HealthStatus,
+  JobSummary,
+  JobView,
+  ModelCatalog,
   PresignUploadResponse,
+  ReviewLink,
+  SpeakerSummary,
+  TranslationEdit,
   UploadStats,
-} from "@vibe-coding-starter-kit/shared";
+} from "@ai-video-dubbing-voice-clone-lip-sync/shared";
 
 import { API_CLIENT_ROUTES } from "./generated/api-routes";
 
@@ -19,8 +28,9 @@ import { API_CLIENT_ROUTES } from "./generated/api-routes";
 // registry moved behind a generator.
 //
 // Everything else in this file is hand-written on purpose — error policy, base
-// URL resolution, the legacy-route fallback, the CORS diagnostics and the XHR
-// upload transport are per-app judgement the contract does not describe. See
+// URL resolution, the legacy-route fallback, the CORS diagnostics, path
+// parameter substitution and the XHR upload transport are per-app judgement
+// the contract does not describe. See
 // `scripts/gen/api-gen.config.json` (`escapeHatch`).
 export { API_CLIENT_ROUTES };
 
@@ -259,40 +269,162 @@ export async function deleteFile(key: string) {
 }
 
 /**
- * Upload a file directly to B2 in three steps: presign (the API validates the
- * declared file and signs a short-lived PUT), a direct browser→B2 PUT, then
- * verify (the API inspects the stored object). The bytes never pass through the
- * API, which is what removes Vercel's ~4.5 MB Function payload ceiling.
- *
- * The `(file, onProgress) => FileUploadResponse` signature is unchanged, so the
- * upload queue and progress UI don't care that the transport changed. Progress
- * tracks the browser→B2 leg; when it reaches 100% the queue enters its
- * server-side phase (see `upload-status`) while `verify` runs.
+ * Fill `{name}` placeholders in a registry path. Every value is
+ * percent-encoded, so an id can never add a path segment.
  */
-export async function uploadFile(
-  file: File,
-  onProgress?: (percent: number) => void
-): Promise<FileUploadResponse> {
-  const presign = await apiFetch<PresignUploadResponse>(
-    API_CLIENT_ROUTES.uploadPresign.path,
-    {
-      method: API_CLIENT_ROUTES.uploadPresign.method.toUpperCase(),
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        filename: file.name,
-        content_type: file.type,
-        size_bytes: file.size,
-      }),
+export function routePath(
+  path: string,
+  params: Record<string, string>,
+): string {
+  return path.replace(/\{(\w+)\}/g, (_match, name: string) => {
+    const value = params[name];
+    if (value === undefined || value === "") {
+      throw new ApiError(`Missing path parameter: ${name}`, 400);
     }
-  );
-
-  await putFileToStorage(presign, file, onProgress);
-
-  return apiFetch<FileUploadResponse>(API_CLIENT_ROUTES.uploadVerify.path, {
-    method: API_CLIENT_ROUTES.uploadVerify.method.toUpperCase(),
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key: presign.key }),
+    return encodeURIComponent(value);
   });
+}
+
+function jsonInit(method: string, body?: unknown): RequestInit {
+  return {
+    method: method.toUpperCase(),
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+}
+
+const R = API_CLIENT_ROUTES;
+
+// --- Models -------------------------------------------------------------
+
+export async function getModels() {
+  return apiFetch<ModelCatalog>(R.models.path);
+}
+
+// --- Speakers -------------------------------------------------------------
+
+export async function getSpeakers() {
+  return apiFetch<SpeakerSummary[]>(R.speakers.path);
+}
+
+export async function getSpeaker(speakerId: string) {
+  return apiFetch<ConsentRecord>(
+    routePath(R.speaker.path, { speaker_id: speakerId }),
+  );
+}
+
+export async function createSpeaker(body: CreateSpeakerRequest) {
+  return apiFetch<ConsentRecord>(
+    R.speakerCreate.path,
+    jsonInit(R.speakerCreate.method, body),
+  );
+}
+
+export async function revokeSpeaker(speakerId: string) {
+  return apiFetch<ConsentRecord>(
+    routePath(R.speakerRevoke.path, { speaker_id: speakerId }),
+    jsonInit(R.speakerRevoke.method),
+  );
+}
+
+// --- Jobs -----------------------------------------------------------------
+
+export async function getJobs(status?: string) {
+  const query = status ? `?${new URLSearchParams({ status })}` : "";
+  return apiFetch<JobSummary[]>(`${R.jobs.path}${query}`);
+}
+
+export async function getJob(videoId: string) {
+  return apiFetch<JobView>(routePath(R.job.path, { video_id: videoId }));
+}
+
+export async function createJob(body: CreateJobRequest) {
+  return apiFetch<JobView>(R.jobCreate.path, jsonInit(R.jobCreate.method, body));
+}
+
+export async function runJob(videoId: string) {
+  return apiFetch<JobView>(
+    routePath(R.jobRun.path, { video_id: videoId }),
+    jsonInit(R.jobRun.method),
+  );
+}
+
+export async function editTranslation(
+  videoId: string,
+  lang: string,
+  body: TranslationEdit,
+) {
+  return apiFetch<JobView>(
+    routePath(R.jobTranslationEdit.path, { video_id: videoId, lang }),
+    jsonInit(R.jobTranslationEdit.method, body),
+  );
+}
+
+export async function rerenderLanguage(videoId: string, lang: string) {
+  return apiFetch<JobView>(
+    routePath(R.jobRerender.path, { video_id: videoId, lang }),
+    jsonInit(R.jobRerender.method),
+  );
+}
+
+export async function createReviewLinks(videoId: string, expiresInSeconds: number) {
+  return apiFetch<ReviewLink[]>(
+    routePath(R.jobReviewLinks.path, { video_id: videoId }),
+    jsonInit(R.jobReviewLinks.method, { expires_in_seconds: expiresInSeconds }),
+  );
+}
+
+export async function deleteJob(videoId: string) {
+  return apiFetch<DeleteJobResponse>(
+    routePath(R.jobDelete.path, { video_id: videoId }),
+    { method: R.jobDelete.method.toUpperCase() },
+  );
+}
+
+// --- Direct-to-B2 uploads ------------------------------------------------
+
+/**
+ * Upload a source video straight to B2: the API validates the declared file
+ * and signs a short-lived PUT under `dubbing/sources/<video-id>/`, then the
+ * browser PUTs the bytes. The bytes never pass through the API. `POST /jobs`
+ * verifies the stored object, so there is no separate verify call.
+ * Resolves to the object key.
+ */
+export async function uploadSource(
+  videoId: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<string> {
+  const presign = await apiFetch<PresignUploadResponse>(
+    R.sourceUpload.path,
+    jsonInit(R.sourceUpload.method, {
+      video_id: videoId,
+      filename: file.name,
+      content_type: file.type,
+      size_bytes: file.size,
+    }),
+  );
+  await putFileToStorage(presign, file, onProgress);
+  return presign.key;
+}
+
+/** Same flow for a speaker's reference sample, under `dubbing/consent/<id>/`. */
+export async function uploadReference(
+  speakerId: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<string> {
+  const presign = await apiFetch<PresignUploadResponse>(
+    R.speakerReferenceUpload.path,
+    jsonInit(R.speakerReferenceUpload.method, {
+      speaker_id: speakerId,
+      filename: file.name,
+      content_type: file.type,
+      size_bytes: file.size,
+    }),
+  );
+  await putFileToStorage(presign, file, onProgress);
+  return presign.key;
 }
 
 /**

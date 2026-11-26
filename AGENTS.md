@@ -18,26 +18,19 @@ packages/shared/   Shared TypeScript types, generated from the API contract
 docs/              System of record (features, workflows, security, reliability)
 docs/exec-plans/   Execution plans, tech debt, and sample.json (the gen:docs input)
 scripts/gen/       Generator policy: API naming, sample-manifest schema
-infra/vercel/      Vercel deployment contract
-infra/railway/     Railway delivery contract (per-service railway.json at their service roots)
 ```
 <!-- gen:end agents-repo-map -->
 
 ## 2. Shared Scaffolding Contract
 
-These pieces are shared scaffolding rather than app-specific code: keep them, and adapt only what this app actually requires.
-
 **Keep as-is (do not strip, rename, or replace)**
-- **UI kit / design system.** `apps/web/src/components/ui/` (shadcn primitives), the design tokens in `apps/web/src/app/globals.css`, and the `/design` reference page. Build new screens with these primitives; never edit the generated `components/ui/` files directly. Restyling happens through tokens in `globals.css`.
-- **File Explorer.** `/files` route, `apps/web/src/app/files/`, and `apps/web/src/components/files/`. The Files sidebar entry in `apps/web/src/components/layout/app-sidebar.tsx` stays.
-- **Upload.** `/upload` route, `apps/web/src/app/upload/`, and `apps/web/src/components/upload/`. The Upload sidebar entry stays.
-- The sidebar nav itself (Dashboard, Upload, Files, Settings, plus the Design System utility link).
+- **UI kit / design system.** `apps/web/src/components/ui/` (shadcn primitives), the tokens in `apps/web/src/app/globals.css`, and the `/design` page. Never edit `components/ui/` directly; restyle through tokens.
+- **Bucket explorer.** `/files`, `apps/web/src/app/files/`, `apps/web/src/components/files/`. It lists the whole bucket; deletes under `dubbing/` answer 409 by design (`service/files.py::ManagedKeyError`).
+- **Direct-to-B2 upload machinery.** `repo/b2_upload.py`, `components/upload/dropzone.tsx`, `upload-progress.tsx`: the only way sources and reference samples enter B2.
 
-**Adapt to this app**
-- **Dashboard.** `/` route and `apps/web/src/components/dashboard/` (stats cards, upload chart, recent uploads table) are illustrative defaults. Replace them with metrics, charts, and tables that reflect what this app actually does (e.g. transcripts processed, embeddings indexed, classifications run). New aggregations must flow through the same `runtime -> service -> repo` layering and be exposed via TanStack Query hooks in `apps/web/src/lib/queries.ts` — no bare `useEffect + fetch`, and no hand-added `qk` entry: query keys come from `pnpm gen:api`.
-- Update `docs/features/dashboard.md` in the same PR as any dashboard change (see §9).
-
-**Why this contract exists** — the UI kit, Files, and Upload pages are the reusable B2-backed scaffolding; stripping them costs the app its whole storage surface. The dashboard is the one screen designed to be rewritten per app.
+**This app's own surfaces**
+- Jobs library `/`, New job `/jobs/new`, Job detail `/job?id=`, Speakers `/speakers`, Variants `/variants`, Settings `/settings`. Data flows through `runtime -> service -> repo` and TanStack Query hooks in `apps/web/src/lib/queries.ts`; never a bare `useEffect + fetch`, never a hand-added `qk` entry.
+- Model adapters live in `services/api/app/repo/` and import their libraries lazily; the registry of pinned models is `services/api/app/config/models.py`. A new model needs a 40-hex revision (or SHA-256 for a URL asset) and an allow-listed license, or `tests/test_model_registry.py` fails.
 
 ## 3. Architectural Invariants
 
@@ -49,6 +42,9 @@ These pieces are shared scaffolding rather than app-specific code: keep them, an
 - All external APIs wrapped in `repo/` adapters
 - All request/response data validated at boundary (Pydantic models)
 - No shared mutable state across layers
+- Model libraries (torch, transformers, MeloTTS, OpenVoice, MuseTalk, MediaPipe, OpenCV, numpy) only inside functions in `repo/`; CI never installs them
+- No voice is cloned without `ConsentService.verify` passing; the voice stage reads its reference only from the consent record
+- Every variant carries the AI-dubbed label in object metadata, MP4 tags and the manifest
 
 **Frontend**: shadcn/ui components in `src/components/ui/` are generated — never modify them.
 
@@ -76,6 +72,8 @@ These pieces are shared scaffolding rather than app-specific code: keep them, an
 | No boto3 outside repo/ | `tests/test_structure.py::test_boto3_only_in_repo` |
 | Backend app Python file size < 300 lines | `tests/test_structure.py::test_api_app_python_file_size_limit` |
 | All layers exist | `tests/test_structure.py::test_all_layers_exist` |
+| Model libraries lazy and only in repo/ | `tests/test_structure.py::test_model_libraries_are_lazy_and_only_in_repo` |
+| Every model pinned (40-hex or SHA-256), license allow-listed, known host | `tests/test_model_registry.py` |
 | No bare print() | `ruff` rule T20 |
 | Import ordering | `ruff` rule I001 |
 | Frontend strict equality | `eslint` rule eqeqeq |
@@ -225,8 +223,6 @@ If documentation and implementation conflict, update docs in the same PR. Docume
 | The API contract itself | [docs/api/openapi.json](docs/api/openapi.json) |
 | Execution plans | [docs/exec-plans/](docs/exec-plans/) |
 | Tech debt | [docs/exec-plans/tech-debt-tracker.md](docs/exec-plans/tech-debt-tracker.md) |
-| Deploying to vercel | [infra/vercel/README.md](infra/vercel/README.md) |
-| Deploying to railway | [infra/railway/README.md](infra/railway/README.md) |
 <!-- gen:end agents-doc-map -->
 
 ## 11. When Unsure
@@ -244,7 +240,4 @@ If documentation and implementation conflict, update docs in the same PR. Docume
 ## 13. External Delivery
 
 - Never provision, deploy, migrate, publish, or create an externally reachable preview without the user's explicit approval.
-- For approved Railway or Vercel work, follow the selected platform's delivery
-  contract — [infra/railway/README.md](infra/railway/README.md) or
-  [infra/vercel/README.md](infra/vercel/README.md) — for configuration, review,
-  verification, rollback, and cleanup.
+- For approved GPU-host work, follow [infra/gpu-vm/README.md](infra/gpu-vm/README.md); the API has no authentication and binds to `127.0.0.1` behind an SSH tunnel.

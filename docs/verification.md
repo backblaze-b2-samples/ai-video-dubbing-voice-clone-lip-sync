@@ -217,6 +217,18 @@ When deliberately adding or updating an API dependency:
    unexpected, restore the prior input/lock instead of accepting generated
    OpenAPI churn.
 
+The model stack is separate and never installed by setup or CI:
+`services/api/requirements-model.txt` (exact PyPI pins, CUDA 11.8 torch index,
+OpenMMLab find-links) and `services/api/requirements-model-git.txt` (MeloTTS
+and OpenVoice at full commit SHAs, installed `--no-deps`). Both are resolved for
+CPython 3.11 on Linux x86_64 (the GPU host). When changing them, re-resolve the
+pair together with `requirements.lock` for that target (for example
+`uv pip compile --python-version 3.11 --python-platform x86_64-manylinux_2_28`,
+leaving out the OpenMMLab lines, whose `chumpy` dependency needs
+`--no-build-isolation`), keep the git commits equal to the `*-code` entries in
+`app/config/models.py`, and rerun the preflight and live GPU test.
+`tests/test_dependency_lock.py` enforces the exact pins.
+
 If a fresh clone fails dependency installation, first confirm that
 `services/api/requirements.lock` is present and rerun `pnpm run setup`; do not
 run an unconstrained install from `requirements.txt` as a recovery shortcut.
@@ -369,6 +381,34 @@ by `scripts/dev.sh`.
 `e2e/**` and `playwright.config.ts` are excluded from `apps/web/tsconfig.json`,
 so no gate in `pnpm verify` typechecks them; type errors there only surface
 when `pnpm test:e2e` runs.
+
+## GPU and live dubbing verification
+
+None of this runs in `pnpm verify` or CI: it needs the model stack, model
+weights, a GPU for lip sync, and real B2 credentials. Follow
+[infra/gpu-vm/README.md](../infra/gpu-vm/README.md) on the GPU host.
+
+- **Preflight** (`pnpm gpu:preflight -- --clip <clip> --reference <reference>`):
+  runs transcribe, translate, voice and lip sync locally on a 10 to 20 s clip,
+  one model family at a time, prints peak VRAM and seconds per stage and exits
+  non-zero if any stage peaks above 24 GiB. The table goes into the README
+  "GPU validation" section.
+- **Live end-to-end test** (`DUBBING_TEST_SOURCE=<clip> DUBBING_TEST_REFERENCE=<reference>
+  RUN_LIVE_B2_TESTS=1 pnpm test:live:gpu`, markers `live` and `gpu`), under a
+  unique `selftest-<run id>` video and speaker id:
+  1. a job without a consent record answers `consent_required` with zero model loads;
+  2. with consent, `es` and `fr` run, stop after translate (`DUBBING_STOP_AFTER`), and resume without re-running transcribe or translate;
+  3. every stage output and the manifest are in B2 with matching SHA-256;
+  4. both variants carry the AI-dubbed label in object metadata, MP4 tags and the manifest, and their review links serve `video/mp4`;
+  5. editing one `es` segment and re-rendering `es` leaves every `fr` record unchanged;
+  6. the S3 client carries the `b2ai-video-dubbing-language-variants` user agent and the endpoint derived from `B2_REGION`.
+  Cleanup deletes only keys under the test ids.
+- **Human checks** (listening, transcript and translation review, timing, lip
+  sync) are recorded in the README table after each GPU run.
+
+The unit suite covers the same behaviors with fake adapters and an in-memory
+store (`tests/test_pipeline.py`, `test_consent.py`, `test_translation_edit.py`,
+`test_dubbing_media.py`), through real ffmpeg, without torch or B2.
 
 ## When to run
 - After behavior change: run relevant subset

@@ -28,4 +28,9 @@ export const qk = {
   stats: () => [...qk.all, "stats"] as const,
   uploadActivity: (days?: number) => [...qk.all, "stats", "activity", days ?? 7] as const,
   health: () => [...qk.all, "health"] as const,
+  jobs: (status?: string) => [...qk.all, "jobs", status] as const,
+  job: () => [...qk.all, "jobs", "detail"] as const,
+  models: () => [...qk.all, "models"] as const,
+  speakers: () => [...qk.all, "speakers"] as const,
+  speaker: () => [...qk.all, "speakers", "detail"] as const,
 };

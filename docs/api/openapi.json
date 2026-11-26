@@ -1,6 +1,226 @@
 {
   "components": {
     "schemas": {
+      "ConsentRecord": {
+        "description": "`dubbing/consent/<speaker-id>/consent.json`. Evidence: never rewritten,\nonly revoked.",
+        "properties": {
+          "consent_statement": {
+            "title": "Consent Statement",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "reference_key": {
+            "title": "Reference Key",
+            "type": "string"
+          },
+          "reference_sha256": {
+            "title": "Reference Sha256",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "scope": {
+            "default": "Voice cloning for AI dubbing of videos processed by this app.",
+            "title": "Scope",
+            "type": "string"
+          },
+          "signed_at": {
+            "title": "Signed At",
+            "type": "string"
+          },
+          "signed_by": {
+            "title": "Signed By",
+            "type": "string"
+          },
+          "speaker_id": {
+            "title": "Speaker Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker_id",
+          "display_name",
+          "consent_statement",
+          "scope",
+          "signed_by",
+          "signed_at",
+          "reference_key",
+          "reference_sha256",
+          "created_at",
+          "revoked_at"
+        ],
+        "title": "ConsentRecord",
+        "type": "object"
+      },
+      "ConsentRef": {
+        "description": "The consent record a job's voice was cloned under, frozen at job time.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reference_key": {
+            "title": "Reference Key",
+            "type": "string"
+          },
+          "reference_sha256": {
+            "title": "Reference Sha256",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "signed_at": {
+            "title": "Signed At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "sha256",
+          "reference_key",
+          "reference_sha256",
+          "signed_at"
+        ],
+        "title": "ConsentRef",
+        "type": "object"
+      },
+      "CreateJobRequest": {
+        "properties": {
+          "lip_sync": {
+            "default": true,
+            "title": "Lip Sync",
+            "type": "boolean"
+          },
+          "source_key": {
+            "title": "Source Key",
+            "type": "string"
+          },
+          "source_lang": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Lang"
+          },
+          "speaker_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Speaker Id",
+            "type": "string"
+          },
+          "target_languages": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Target Languages",
+            "type": "array"
+          },
+          "translator": {
+            "anyOf": [
+              {
+                "enum": [
+                  "madlad400-3b-mt",
+                  "m2m100-1.2b"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translator"
+          },
+          "video_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "source_key",
+          "speaker_id",
+          "target_languages"
+        ],
+        "title": "CreateJobRequest",
+        "type": "object"
+      },
+      "CreateSpeakerRequest": {
+        "properties": {
+          "confirm_consent": {
+            "const": true,
+            "description": "The 'I am the speaker, or I hold the speaker's written consent' box.",
+            "title": "Confirm Consent",
+            "type": "boolean"
+          },
+          "consent_statement": {
+            "maxLength": 4000,
+            "title": "Consent Statement",
+            "type": "string"
+          },
+          "display_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "reference_key": {
+            "title": "Reference Key",
+            "type": "string"
+          },
+          "signed_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Signed At",
+            "type": "string"
+          },
+          "signed_by": {
+            "maxLength": 200,
+            "title": "Signed By",
+            "type": "string"
+          },
+          "speaker_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Speaker Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker_id",
+          "display_name",
+          "reference_key",
+          "consent_statement",
+          "signed_by",
+          "signed_at",
+          "confirm_consent"
+        ],
+        "title": "CreateSpeakerRequest",
+        "type": "object"
+      },
       "DailyUploadCount": {
         "description": "One day's upload count, for the dashboard activity chart.",
         "properties": {
@@ -37,6 +257,151 @@
           "key"
         ],
         "title": "DeleteFileResponse",
+        "type": "object"
+      },
+      "DeleteJobResponse": {
+        "properties": {
+          "deleted_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Deleted Keys",
+            "type": "array"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "deleted_keys"
+        ],
+        "title": "DeleteJobResponse",
+        "type": "object"
+      },
+      "DubbingManifest": {
+        "description": "Per-video record of every stage output, checksum, model and consent.",
+        "properties": {
+          "ai_dubbed": {
+            "const": true,
+            "default": true,
+            "title": "Ai Dubbed",
+            "type": "boolean"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentRef"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "lip_sync": {
+            "title": "Lip Sync",
+            "type": "boolean"
+          },
+          "schema_version": {
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceInfo"
+          },
+          "source_lang": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Lang"
+          },
+          "speaker_id": {
+            "title": "Speaker Id",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageRecord"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "status": {
+            "default": "queued",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "refused",
+              "partial"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Languages",
+            "type": "array"
+          },
+          "translator": {
+            "enum": [
+              "madlad400-3b-mt",
+              "m2m100-1.2b"
+            ],
+            "title": "Translator",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/VariantRecord"
+            },
+            "title": "Variants",
+            "type": "array"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "video_id",
+          "source",
+          "speaker_id",
+          "consent",
+          "source_lang",
+          "target_languages",
+          "translator",
+          "lip_sync",
+          "status",
+          "stages",
+          "variants",
+          "warnings",
+          "created_at",
+          "updated_at",
+          "ai_dubbed"
+        ],
+        "title": "DubbingManifest",
         "type": "object"
       },
       "FileMetadata": {
@@ -280,71 +645,6 @@
         "title": "FileMetadataDetail",
         "type": "object"
       },
-      "FileUploadResponse": {
-        "description": "The stored object as `POST /upload/verify` reports it back.",
-        "properties": {
-          "content_type": {
-            "title": "Content Type",
-            "type": "string"
-          },
-          "filename": {
-            "title": "Filename",
-            "type": "string"
-          },
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "metadata": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FileMetadataDetail"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Rich metadata, when extraction succeeded for this type."
-          },
-          "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
-          },
-          "size_human": {
-            "title": "Size Human",
-            "type": "string"
-          },
-          "uploaded_at": {
-            "format": "date-time",
-            "title": "Uploaded At",
-            "type": "string"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Public object URL when the bucket is public, else null.",
-            "title": "Url"
-          }
-        },
-        "required": [
-          "key",
-          "filename",
-          "size_bytes",
-          "size_human",
-          "content_type",
-          "uploaded_at",
-          "url",
-          "metadata"
-        ],
-        "title": "FileUploadResponse",
-        "type": "object"
-      },
       "FileUrlResponse": {
         "description": "A short-lived presigned GET for downloading or previewing one object.",
         "properties": {
@@ -394,28 +694,254 @@
         "title": "HealthStatus",
         "type": "object"
       },
-      "PresignUploadRequest": {
-        "description": "What the browser declares before uploading directly to B2.",
+      "JobSummary": {
         "properties": {
-          "content_type": {
-            "title": "Content Type",
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "speaker_id": {
+            "title": "Speaker Id",
             "type": "string"
           },
-          "filename": {
-            "title": "Filename",
-            "type": "string"
-          },
-          "size_bytes": {
-            "title": "Size Bytes",
+          "stages_done": {
+            "title": "Stages Done",
             "type": "integer"
+          },
+          "stages_total": {
+            "title": "Stages Total",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "refused",
+              "partial"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
           }
         },
         "required": [
-          "filename",
-          "content_type",
-          "size_bytes"
+          "video_id",
+          "speaker_id",
+          "languages",
+          "status",
+          "stages_done",
+          "stages_total",
+          "updated_at"
         ],
-        "title": "PresignUploadRequest",
+        "title": "JobSummary",
+        "type": "object"
+      },
+      "JobView": {
+        "properties": {
+          "live": {
+            "$ref": "#/components/schemas/LiveStatus"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/DubbingManifest"
+          },
+          "speech_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeechText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "translations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TranslationDoc"
+            },
+            "title": "Translations",
+            "type": "object"
+          }
+        },
+        "required": [
+          "manifest",
+          "live",
+          "speech_text",
+          "translations"
+        ],
+        "title": "JobView",
+        "type": "object"
+      },
+      "LiveStatus": {
+        "description": "In-process view of the worker, never persisted.",
+        "properties": {
+          "current_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Language"
+          },
+          "current_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Stage"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "progress": {
+            "description": "0..1 share of the job's stages finished.",
+            "title": "Progress",
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "idle",
+              "queued",
+              "running"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "current_stage",
+          "current_language",
+          "progress",
+          "error"
+        ],
+        "title": "LiveStatus",
+        "type": "object"
+      },
+      "ModelCatalog": {
+        "properties": {
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "lipsync_available": {
+            "title": "Lipsync Available",
+            "type": "boolean"
+          },
+          "review_link_ttl_seconds": {
+            "title": "Review Link Ttl Seconds",
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ModelInfo"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "translator": {
+            "title": "Translator",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stages",
+          "languages",
+          "translator",
+          "device",
+          "lipsync_available",
+          "review_link_ttl_seconds"
+        ],
+        "title": "ModelCatalog",
+        "type": "object"
+      },
+      "ModelInfo": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "loaded": {
+            "title": "Loaded",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "role",
+          "source",
+          "revision",
+          "license",
+          "language",
+          "loaded"
+        ],
+        "title": "ModelInfo",
         "type": "object"
       },
       "PresignUploadResponse": {
@@ -459,6 +985,480 @@
           "expires_in"
         ],
         "title": "PresignUploadResponse",
+        "type": "object"
+      },
+      "ReferenceUploadRequest": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "speaker_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Speaker Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker_id",
+          "filename",
+          "content_type",
+          "size_bytes"
+        ],
+        "title": "ReferenceUploadRequest",
+        "type": "object"
+      },
+      "ReviewLink": {
+        "properties": {
+          "ai_label": {
+            "title": "Ai Label",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "lip_synced": {
+            "title": "Lip Synced",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "url",
+          "expires_at",
+          "key",
+          "ai_label",
+          "lip_synced"
+        ],
+        "title": "ReviewLink",
+        "type": "object"
+      },
+      "ReviewLinkRequest": {
+        "properties": {
+          "expires_in_seconds": {
+            "default": 3600,
+            "minimum": 1.0,
+            "title": "Expires In Seconds",
+            "type": "integer"
+          }
+        },
+        "title": "ReviewLinkRequest",
+        "type": "object"
+      },
+      "SegmentEdit": {
+        "properties": {
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "text"
+        ],
+        "title": "SegmentEdit",
+        "type": "object"
+      },
+      "SourceInfo": {
+        "properties": {
+          "duration_s": {
+            "title": "Duration S",
+            "type": "number"
+          },
+          "fps": {
+            "title": "Fps",
+            "type": "number"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "sha256",
+          "duration_s",
+          "fps",
+          "size_bytes"
+        ],
+        "title": "SourceInfo",
+        "type": "object"
+      },
+      "SourceUploadRequest": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "video_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "filename",
+          "content_type",
+          "size_bytes"
+        ],
+        "title": "SourceUploadRequest",
+        "type": "object"
+      },
+      "SpeakerSummary": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "reference_key": {
+            "title": "Reference Key",
+            "type": "string"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          },
+          "signed_at": {
+            "title": "Signed At",
+            "type": "string"
+          },
+          "speaker_id": {
+            "title": "Speaker Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker_id",
+          "display_name",
+          "signed_at",
+          "revoked",
+          "reference_key"
+        ],
+        "title": "SpeakerSummary",
+        "type": "object"
+      },
+      "SpeechText": {
+        "description": "`speech-text.json`: the timed transcript of the source audio.",
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/TimedSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "language",
+          "model",
+          "segments"
+        ],
+        "title": "SpeechText",
+        "type": "object"
+      },
+      "StageRecord": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for shared stages.",
+            "title": "Language"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "model_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model License"
+          },
+          "model_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Revision"
+          },
+          "output_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Key"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "stage": {
+            "enum": [
+              "extract",
+              "transcribe",
+              "translate",
+              "voice",
+              "lipsync"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "failed",
+              "stale"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "language",
+          "status",
+          "output_key",
+          "sha256",
+          "size_bytes",
+          "model",
+          "model_revision",
+          "model_license",
+          "started_at",
+          "finished_at",
+          "seconds",
+          "error"
+        ],
+        "title": "StageRecord",
+        "type": "object"
+      },
+      "TimedSegment": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "start",
+          "end",
+          "text"
+        ],
+        "title": "TimedSegment",
+        "type": "object"
+      },
+      "TranslationDoc": {
+        "description": "`<lang>/translation.json`: timed segments in the target language.",
+        "properties": {
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/TimedSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "source_language": {
+            "title": "Source Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_language",
+          "language",
+          "model",
+          "edited",
+          "segments"
+        ],
+        "title": "TranslationDoc",
+        "type": "object"
+      },
+      "TranslationEdit": {
+        "properties": {
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentEdit"
+            },
+            "minItems": 1,
+            "title": "Segments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "segments"
+        ],
+        "title": "TranslationEdit",
         "type": "object"
       },
       "UploadStats": {
@@ -535,25 +1535,58 @@
         "title": "ValidationError",
         "type": "object"
       },
-      "VerifyUploadRequest": {
-        "description": "Sent after the direct PUT so the API can inspect the stored object.",
+      "VariantRecord": {
         "properties": {
+          "ai_dubbed": {
+            "const": true,
+            "default": true,
+            "title": "Ai Dubbed",
+            "type": "boolean"
+          },
+          "ai_label": {
+            "const": "AI-dubbed",
+            "default": "AI-dubbed",
+            "title": "Ai Label",
+            "type": "string"
+          },
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "lip_synced": {
+            "title": "Lip Synced",
+            "type": "boolean"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
           }
         },
         "required": [
-          "key"
+          "language",
+          "key",
+          "sha256",
+          "size_bytes",
+          "ai_dubbed",
+          "ai_label",
+          "lip_synced"
         ],
-        "title": "VerifyUploadRequest",
+        "title": "VariantRecord",
         "type": "object"
       }
     }
   },
   "info": {
-    "description": "Local API for the Vibe Coding Starter Kit template, providing file upload and management backed by Backblaze B2. This contract documents the template's local API, not a hosted public endpoint.",
-    "title": "Vibe Coding Starter Kit API",
+    "description": "Local API for the AI Video Dubbing Voice Clone Lip Sync sample: consented speakers, dubbing jobs (transcribe, translate, voice clone, lip sync) and their language variants, with every stage output stored in Backblaze B2. This contract documents the sample's local API, not a hosted public endpoint.",
+    "title": "AI Video Dubbing Voice Clone Lip Sync API",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
@@ -617,6 +1650,7 @@
     },
     "/files-by-key": {
       "delete": {
+        "description": "Delete one object. Keys under `dubbing/` answer 409: delete a job or\nrevoke a speaker instead, so no manifest is left pointing at nothing.",
         "operationId": "delete_file_by_key_endpoint_files_by_key_delete",
         "parameters": [
           {
@@ -1083,6 +2117,396 @@
         ]
       }
     },
+    "/jobs": {
+      "get": {
+        "operationId": "list_jobs_jobs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobSummary"
+                  },
+                  "title": "Response List Jobs Jobs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Jobs",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "post": {
+        "description": "Verify the uploaded source and the speaker's consent, then queue the job.\nWithout a valid consent record this answers 409 before any model loads.",
+        "operationId": "create_job_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{video_id}": {
+      "delete": {
+        "description": "Delete the job's source, stage outputs, variants and manifest.\nConsent records are never touched.",
+        "operationId": "delete_job_jobs__video_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Job",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "get": {
+        "operationId": "get_job_jobs__video_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{video_id}/languages/{lang}/rerender": {
+      "post": {
+        "description": "Re-run voice and lip sync for one language only.",
+        "operationId": "rerender_language_jobs__video_id__languages__lang__rerender_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lang",
+            "required": true,
+            "schema": {
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rerender Language",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{video_id}/languages/{lang}/translation": {
+      "put": {
+        "description": "Save edited segments; that language's audio and variant become stale.",
+        "operationId": "edit_translation_jobs__video_id__languages__lang__translation_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lang",
+            "required": true,
+            "schema": {
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Translation",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{video_id}/review-links": {
+      "post": {
+        "description": "Presigned GET links per variant; the lifetime is clamped to 60 s..7 days.",
+        "operationId": "create_review_links_jobs__video_id__review_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewLink"
+                  },
+                  "title": "Response Create Review Links Jobs  Video Id  Review Links Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Review Links",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{video_id}/run": {
+      "post": {
+        "description": "Run or resume: finished stages whose outputs still match are skipped.",
+        "operationId": "run_job_jobs__video_id__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "metrics_metrics_get",
@@ -1102,15 +2526,36 @@
         ]
       }
     },
-    "/upload/presign": {
+    "/models": {
+      "get": {
+        "operationId": "model_catalog_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Model Catalog",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/sources/upload": {
       "post": {
-        "description": "Validate a declared upload and hand back a presigned PUT.\n\nThe browser uploads the bytes straight to B2 with the returned URL, so they\nnever traverse this Function \u2014 that is what lifts Vercel's ~4.5 MB payload\nceiling. Size and content-type are signed into the URL (see the service).",
-        "operationId": "presign_upload_upload_presign_post",
+        "description": "The browser PUTs the source straight to B2; `POST /jobs` verifies it.",
+        "operationId": "presign_source_sources_upload_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PresignUploadRequest"
+                "$ref": "#/components/schemas/SourceUploadRequest"
               }
             }
           },
@@ -1138,32 +2583,55 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Presign Upload",
+        "summary": "Presign Source",
         "tags": [
-          "upload"
+          "sources"
         ]
       }
     },
-    "/upload/verify": {
+    "/speakers": {
+      "get": {
+        "operationId": "list_speakers_speakers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SpeakerSummary"
+                  },
+                  "title": "Response List Speakers Speakers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Speakers",
+        "tags": [
+          "speakers"
+        ]
+      },
       "post": {
-        "description": "Confirm an object just uploaded directly to B2 is valid and visible.",
-        "operationId": "verify_upload_route_upload_verify_post",
+        "description": "Store the written consent record next to the uploaded reference sample.",
+        "operationId": "create_speaker_speakers_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VerifyUploadRequest"
+                "$ref": "#/components/schemas/CreateSpeakerRequest"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FileUploadResponse"
+                  "$ref": "#/components/schemas/ConsentRecord"
                 }
               }
             },
@@ -1180,9 +2648,136 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Verify Upload Route",
+        "summary": "Create Speaker",
         "tags": [
-          "upload"
+          "speakers"
+        ]
+      }
+    },
+    "/speakers/reference-upload": {
+      "post": {
+        "description": "Presigned PUT for the speaker's reference sample (wav, mp3 or m4a).",
+        "operationId": "presign_reference_speakers_reference_upload_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignUploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Presign Reference",
+        "tags": [
+          "speakers"
+        ]
+      }
+    },
+    "/speakers/{speaker_id}": {
+      "get": {
+        "operationId": "get_speaker_speakers__speaker_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "speaker_id",
+            "required": true,
+            "schema": {
+              "title": "Speaker Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Speaker",
+        "tags": [
+          "speakers"
+        ]
+      }
+    },
+    "/speakers/{speaker_id}/revoke": {
+      "post": {
+        "description": "Revoke consent: sets `revoked_at` and deletes the reference sample.\nExisting variants keep the record of the consent valid when they were made.",
+        "operationId": "revoke_speaker_speakers__speaker_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "speaker_id",
+            "required": true,
+            "schema": {
+              "title": "Speaker Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Speaker",
+        "tags": [
+          "speakers"
         ]
       }
     }

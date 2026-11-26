@@ -1,39 +1,24 @@
 /**
- * Client-side allow-list for the dropzone, mirroring the backend's
- * `ALLOWED_TYPES` / `MIME_EXTENSION_MAP` in
- * `services/api/app/service/upload.py`. The server re-validates every upload —
- * this only gives instant feedback and filters the OS file picker. Keep the two
- * in sync when adding or removing a type.
+ * Client-side allow-lists for the two dropzones, mirroring the backend's
+ * `SOURCE_TYPES` and `REFERENCE_TYPES` in `services/api/app/repo/dubbing_keys.py`.
+ * The server re-validates every upload; these only give instant feedback and
+ * filter the OS file picker.
  *
  * Shape matches react-dropzone's `accept`: MIME type → matching extensions.
  */
-export const ACCEPTED_FILE_TYPES: Record<string, string[]> = {
-  "image/jpeg": [".jpg", ".jpeg", ".jfif"],
-  "image/png": [".png"],
-  "image/gif": [".gif"],
-  "image/webp": [".webp"],
-  "application/pdf": [".pdf"],
-  "text/plain": [".txt", ".text", ".log", ".md"],
-  "text/csv": [".csv"],
-  "application/json": [".json"],
-  "application/zip": [".zip"],
+export const SOURCE_VIDEO_TYPES: Record<string, string[]> = {
   "video/mp4": [".mp4"],
-  "audio/mpeg": [".mp3", ".mpeg"],
-  "audio/wav": [".wav"],
-  "text/markdown": [".md", ".markdown"],
-  "application/yaml": [".yaml", ".yml"],
-  "application/x-yaml": [".yaml", ".yml"],
-  "application/x-ndjson": [".jsonl", ".ndjson"],
-  "text/tab-separated-values": [".tsv"],
-  "application/xml": [".xml"],
-  "text/xml": [".xml"],
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
-    ".docx",
-  ],
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
-    ".pptx",
-  ],
   "video/quicktime": [".mov"],
   "video/webm": [".webm"],
 };
+
+export const REFERENCE_AUDIO_TYPES: Record<string, string[]> = {
+  "audio/wav": [".wav"],
+  "audio/x-wav": [".wav"],
+  "audio/mpeg": [".mp3"],
+  "audio/mp4": [".m4a"],
+  "audio/x-m4a": [".m4a"],
+};
+
+export const MAX_SOURCE_BYTES = 1024 * 1024 * 1024; // 1 GiB, API: max_source_bytes
+export const MAX_REFERENCE_BYTES = 50 * 1024 * 1024; // 50 MiB, API: max_reference_bytes

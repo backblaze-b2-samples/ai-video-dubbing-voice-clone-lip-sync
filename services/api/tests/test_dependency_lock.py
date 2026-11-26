@@ -102,3 +102,48 @@ def test_python_runtime_accepts_baseline_and_newer() -> None:
     )
 
     assert result.stdout.strip() == "false,true,true,false"
+
+
+MODEL_PATH = API_ROOT / "requirements-model.txt"
+MODEL_GIT_PATH = API_ROOT / "requirements-model-git.txt"
+GIT_REQUIREMENT = re.compile(
+    r"^[A-Za-z0-9][A-Za-z0-9_.-]* @ git\+https://github\.com/[\w.-]+/[\w.-]+@[0-9a-f]{40}$"
+)
+
+
+def test_model_requirements_are_exact_pins() -> None:
+    """The GPU stack is reproducible: exact versions, no extras, no ranges."""
+    lines = [line for line in non_comment_lines(MODEL_PATH) if not line.startswith("--")]
+    assert lines
+    assert all(EXACT_REQUIREMENT.fullmatch(line) for line in lines), [
+        line for line in lines if not EXACT_REQUIREMENT.fullmatch(line)
+    ]
+    names = {normalized_name(line) for line in lines}
+    for required in ("torch", "torchaudio", "transformers", "accelerate", "sentencepiece",
+                     "huggingface-hub", "diffusers", "face-alignment", "mediapipe",
+                     "opencv-python-headless", "librosa", "soundfile", "mmpose", "mmcv"):
+        assert required in names, f"{required} missing from requirements-model.txt"
+
+
+def test_model_git_requirements_pin_full_commits() -> None:
+    """MeloTTS and OpenVoice come from git at the commits the registry records."""
+    from app.config.models import get_model
+
+    lines = non_comment_lines(MODEL_GIT_PATH)
+    assert len(lines) == 2
+    assert all(GIT_REQUIREMENT.fullmatch(line) for line in lines)
+    text = "\n".join(lines)
+    for model_id in ("melotts-code", "openvoice-code"):
+        spec = get_model(model_id)
+        assert f"github.com/{spec.repo}@{spec.revision}" in text
+
+
+def test_model_requirements_stay_out_of_setup_and_ci() -> None:
+    """Unit tests and CI never install torch; only the GPU runbook does."""
+    setup = (REPO_ROOT / "scripts" / "setup.mjs").read_text(encoding="utf-8")
+    workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    runbook = (REPO_ROOT / "infra" / "gpu-vm" / "README.md").read_text(encoding="utf-8")
+    for text in (setup, workflow):
+        assert "requirements-model" not in text
+    assert "requirements-model.txt" in runbook
+    assert "--no-deps -r requirements-model-git.txt" in runbook

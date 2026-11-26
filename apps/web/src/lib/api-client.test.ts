@@ -7,7 +7,8 @@ import {
   getFile,
   getFileDetail,
   getPreviewUrl,
-  uploadFile,
+  routePath,
+  uploadSource,
 } from "./api-client";
 
 type FileKeyOperation = {
@@ -218,7 +219,7 @@ describe("getFileDetail", () => {
 // reports it as a contentless `error` event. The message therefore has to name
 // bucket CORS: pointing at the API instead sends people to a clean 200 in the
 // API log and wastes the debugging session.
-describe("uploadFile — direct-to-B2 PUT failure", () => {
+describe("uploadSource — direct-to-B2 PUT failure", () => {
   class BlockedXhr {
     static instances: BlockedXhr[] = [];
     upload = { addEventListener: vi.fn() };
@@ -250,27 +251,40 @@ describe("uploadFile — direct-to-B2 PUT failure", () => {
   it("blames bucket CORS, not the API", async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
-        headers: { "Content-Type": "text/plain" },
-        key: "uploads/note.txt",
+        headers: { "Content-Type": "video/mp4" },
+        key: "dubbing/sources/demo-intro/source.mp4",
         method: "put",
-        url: "https://s3.example.backblazeb2.com/bucket/uploads/note.txt",
+        url: "https://s3.example.backblazeb2.com/bucket/dubbing/sources/demo-intro/source.mp4",
       })
     );
 
-    const file = new File(["hi"], "note.txt", { type: "text/plain" });
+    const file = new File(["hi"], "clip.mp4", { type: "video/mp4" });
 
-    const error = await uploadFile(file).catch((e: unknown) => e);
+    const error = await uploadSource("demo-intro", file).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(0);
     expect((error as ApiError).message).toMatch(/bucket's CORS/);
     expect((error as ApiError).message).not.toMatch(/API logs/);
 
-    // The presign succeeded; verify must never run after a failed PUT.
+    // The presign succeeded; no job may be created after a failed PUT.
     expect(
-      fetchMock.mock.calls.some(([input]) =>
-        String(input).includes("/upload/verify")
-      )
+      fetchMock.mock.calls.some(([input]) => String(input).includes("/jobs"))
     ).toBe(false);
+  });
+});
+
+describe("routePath", () => {
+  it("encodes every path parameter so an id cannot add a segment", () => {
+    expect(
+      routePath("/jobs/{video_id}/languages/{lang}/rerender", {
+        video_id: "demo/../x",
+        lang: "es",
+      }),
+    ).toBe("/jobs/demo%2F..%2Fx/languages/es/rerender");
+  });
+
+  it("refuses a missing parameter", () => {
+    expect(() => routePath("/jobs/{video_id}", {})).toThrow(ApiError);
   });
 });

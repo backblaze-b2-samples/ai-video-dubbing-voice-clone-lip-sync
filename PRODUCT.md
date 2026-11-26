@@ -2,69 +2,65 @@
 
 ## Users
 
-AI coding agents and "vibe coders" (developers who lean on AI to move fast) who clone
-this kit as the foundation for a new full-stack app. Their context: they want to skip
-the boilerplate loop (dashboard, upload, file browser, cloud storage wiring) and go
-straight to building their app's unique features. They read the repo, keep the shared
-scaffolding, and rebrand + rewrite the dashboard for their own use case.
+Localization and media engineers who dub their own video libraries with open
+models on a single GPU and must keep every intermediate traceable: which model
+and revision produced each line of audio, which consent record the voice was
+cloned under, and which translation a variant was rendered from. Secondary
+users are AI coding agents and developers who adapt this sample to their own
+dubbing pipeline.
 
 ## Product Purpose
 
-An engineering-grade full-stack starter kit (Next.js 16 + React 19 + Tailwind v4 +
-shadcn/ui frontend, FastAPI backend) with Backblaze B2 cloud storage integrated out of
-the box. It ships a dashboard, drag-and-drop upload, and a file browser so builders
-start from a working app, not a blank page. Success = a builder can clone it, run it,
-rebrand it via one config file, and trust every screen enough to build on top without
-first fixing it.
+Dub a source video into several languages with open models (Whisper
+large-v3-turbo, MADLAD-400 or M2M100, MeloTTS with OpenVoice V2, MuseTalk 1.5),
+cloning a voice only from a consented reference sample, and keep the source,
+every stage output and each language variant in Backblaze B2 under one job with
+a manifest. Success = a reviewer can fix one translated line and re-render only
+that language, every variant is visibly labelled AI-dubbed, and an interrupted
+job resumes from what B2 already holds.
+
+Out of scope: real-time dubbing, multiple speakers per video, hosted dubbing or
+voice APIs, fine-tuning, user accounts, publishing to video platforms, and any
+model whose license restricts commercial use.
 
 ## Maturity and Support Boundary
 
-This is a maintained open-source template/sample, not a complete hosted SaaS product.
-It is built with production-minded controls and can be adapted for production use with
-caution, but adopters own product-specific validation, security, deployment, and
-operations. Repository defects and feature requests go through the public GitHub issue
-tracker; B2 account, billing, service, and API questions go through Backblaze Support.
-The template/sample itself is not covered by the Backblaze service level agreement,
+This is a maintained open-source sample, not a hosted product. It is built with
+production-minded controls, but adopters own product-specific validation,
+security, deployment, operations and the license review of every model they
+run. Repository defects and feature requests go through the public GitHub issue
+tracker; B2 account, billing, service, and API questions go through Backblaze
+Support. The sample is not covered by the Backblaze service level agreement,
 and no SLA is provided for the repository software.
 
 ## Brand Personality
 
-Confident, precise, quietly professional. Voice is direct and free of hype ("Stop
-wiring boilerplate and start building"). The interface should feel like a modern
-developer tool — considered, calm, trustworthy — not a marketing showpiece. It is a
-**neutral foundation** that others rebrand: the design carries craft through restraint,
-not through a strong opinionated identity of its own.
+Precise, careful, quietly professional. The interface reads like a production
+tool for media engineers: stage timelines, checksums, pinned revisions and
+consent records are first-class, not hidden. Synthetic media is always named as
+such (the AI-dubbed label is everywhere a variant appears).
 
 ## Anti-references
 
-- **Generic AI/SaaS slop.** No gradient text, hero-metric templates, identical
-  icon-card grids, tracked uppercase eyebrows, or decorative glassmorphism. These are
-  the exact 2026 AI tells this kit exists to help builders avoid.
-- **Over-branded / loud.** No heavy brand-color drenching, decorative motion, or flashy
-  effects. It is scaffolding to be rebranded, not a hero page.
-- **Toy / prototype feel.** No missing states, inconsistent components, or placeholder
-  polish. Must read as polished, dependable scaffolding.
-- **Enterprise-drab.** No Bootstrap-era gray boxes or dense-but-lifeless admin-panel
-  look. Considered, like modern dev tools (Linear, GitHub Primer, Stripe).
+- **Magic-button demos.** No "dub anything instantly" framing; every stage, model
+  and checksum is visible.
+- **Hidden provenance.** A variant without its consent record, model revision or
+  AI label is a defect.
+- **Generic AI/SaaS slop.** No gradient text, hero metrics or decorative motion.
 
 ## Design Principles
 
-- **Practice what you preach.** The kit itself must model the engineering quality it
-  asks agents to produce. Slop here propagates into every project built on it.
-- **Neutral foundation, easy to rebrand.** Identity lives in tokens (`globals.css`) and
-  one config file. Screens are built from the shared UI kit so a rebrand is a token
-  swap, not a rewrite.
-- **Earned familiarity over novelty.** Use standard, trusted affordances (top bar +
-  side nav, command palette, data tables). The tool disappears into the task.
-- **Every state is designed.** Default, hover, focus, active, disabled, loading (skeleton),
-  empty (teaches the interface), and error (says what's wrong + offers retry) — never
-  half-shipped.
-- **Consistency is the feature.** One button vocabulary, one form-control set, one icon
-  style across every screen. Divergence is a bug.
+- **Consent before capability.** No voice is cloned without a stored consent
+  record, and the UI makes the gate visible.
+- **Traceability by default.** Every artifact is in B2 with a checksum and the
+  model revision that produced it.
+- **Fix the smallest thing.** Editing one language never re-renders the others.
+- **Every state is designed.** Loading, empty, refused, failed and partial jobs
+  each say what happened and what to do next.
 
 ## Accessibility & Inclusion
 
-Target **WCAG 2.1 AA**. Body text ≥ 4.5:1, large/bold text ≥ 3:1, visible focus
-indicators on every interactive element, full keyboard navigation, correct semantic
-landmarks and heading order, labelled form controls, and a `prefers-reduced-motion`
-alternative for every animation. Full light and dark theme parity.
+Target **WCAG 2.1 AA**. Body text ≥ 4.5:1, visible focus indicators, full
+keyboard navigation, labelled form controls (including the consent checkbox and
+every translation segment), and a `prefers-reduced-motion` alternative for
+every animation. Full light and dark theme parity.

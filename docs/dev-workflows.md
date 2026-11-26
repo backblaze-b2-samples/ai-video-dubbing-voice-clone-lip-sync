@@ -29,8 +29,11 @@ and the release process. Two companion docs carry the reference material:
 - Frontend typecheck: `pnpm typecheck`
 - Frontend lint: `pnpm lint`
 - Backend lint: `pnpm lint:api`
-- E2E: `pnpm test:e2e` (run `pnpm --filter @vibe-coding-starter-kit/web exec playwright install chromium` once first)
+- E2E: `pnpm test:e2e` (run `pnpm --filter @ai-video-dubbing-voice-clone-lip-sync/web exec playwright install chromium` once first)
 - App verification specs: `pnpm test:verify` (specs in the gitignored `apps/web/e2e/verify/`)
+- Live B2 connectivity (opt-in): `pnpm test:live:b2`
+- GPU host only (model stack installed, see `infra/gpu-vm/README.md`): `pnpm models:setup` (pinned weights + MuseTalk checkout), `pnpm gpu:preflight` (peak VRAM per stage), `pnpm test:live:gpu` (live end-to-end dubbing test)
+- Dubbing CLI without the UI: `services/api/.venv/bin/python services/api/scripts/dub.py --help`
 
 What each gate checks, its prerequisites, and how to recover when one fails:
 [verification.md](verification.md).

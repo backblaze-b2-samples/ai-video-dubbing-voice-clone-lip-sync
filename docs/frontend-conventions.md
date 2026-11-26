@@ -90,5 +90,5 @@ finish with `pnpm verify`.
 Defaults (in `apps/web/src/lib/query-client.tsx`):
 - `staleTime: 30s` — file lists / stats don't change second-to-second
 - `retry: 1` for transient errors; never retry 4xx (won't get better)
-- `refetchOnWindowFocus`: on (TanStack default) — dashboard self-heals
+- `refetchOnWindowFocus`: on (TanStack default) — the Jobs library self-heals; job detail also polls every 2 s while a job is queued or running
   when the user comes back to the tab

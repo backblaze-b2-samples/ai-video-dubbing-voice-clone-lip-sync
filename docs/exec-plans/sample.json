@@ -1,85 +1,54 @@
 {
   "$schema": "../../scripts/gen/sample.schema.json",
   "schema_version": 1,
-  "name": "Vibe Coding Starter Kit",
-  "slug": "vibe-coding-starter-kit",
-  "package_scope": "@vibe-coding-starter-kit",
-  "purpose": "A well-engineered full-stack foundation — dashboard, drag-and-drop upload and a file browser — with Backblaze B2 storage already wired in, so builders skip the boilerplate loop.",
-  "tagline": "Stop wiring boilerplate and start building.",
-  "primary_entity": { "schema": "FileMetadata", "singular": "file", "plural": "files" },
+  "name": "AI Video Dubbing Voice Clone Lip Sync",
+  "slug": "ai-video-dubbing-voice-clone-lip-sync",
+  "package_scope": "@ai-video-dubbing-voice-clone-lip-sync",
+  "purpose": "Dub a source video into several languages with open models on one GPU (Whisper, MADLAD-400, OpenVoice V2 with MeloTTS, MuseTalk 1.5), cloning a voice only from a consented reference sample, and keep every stage output and language variant in Backblaze B2 under one job with a manifest.",
+  "tagline": "Every language variant, every intermediate and the consent behind the voice, kept together in B2.",
+  "primary_entity": { "schema": "DubbingManifest", "singular": "dubbing job", "plural": "dubbing jobs" },
   "features": [
-    {
-      "title": "File Upload",
-      "route": "/upload",
-      "doc": "docs/features/file-upload.md",
-      "summary": "drag-and-drop upload with real-time progress",
-      "workflow_heading": "Upload Files"
-    },
-    {
-      "title": "File Browser",
-      "route": "/files",
-      "doc": "docs/features/file-browser.md",
-      "summary": "list, preview, download, delete files",
-      "workflow_heading": "Browse and Manage Files"
-    },
-    {
-      "title": "Dashboard",
-      "route": "/",
-      "doc": "docs/features/dashboard.md",
-      "summary": "stats cards, upload chart, recent uploads",
-      "workflow_heading": "View Dashboard"
-    },
-    {
-      "title": "Metadata Extraction",
-      "route": null,
-      "doc": "docs/features/metadata-extraction.md",
-      "summary": "image dimensions, EXIF, PDF info, checksums"
-    },
-    {
-      "title": "Settings",
-      "route": "/settings",
-      "doc": "docs/features/settings.md",
-      "summary": "theme plus labelled demo preference fields",
-      "workflow_heading": "Change Preferences"
-    }
+    { "title": "Dubbing Jobs", "route": "/jobs/new", "doc": "docs/features/dubbing-jobs.md", "summary": "transcribe, translate, voice and lip-sync a source video per language", "workflow_heading": "Dub a Video" },
+    { "title": "Consented Speakers", "route": "/speakers", "doc": "docs/features/speakers-consent.md", "summary": "reference sample plus written consent record, checked before any voice is cloned", "workflow_heading": "Add a Consented Speaker" },
+    { "title": "Job Manifest", "route": null, "doc": "docs/features/manifest.md", "summary": "per-video record of every stage output, checksum, model revision, license and consent" },
+    { "title": "Translation Edit and Re-render", "route": "/job", "doc": "docs/features/translation-edit-rerender.md", "summary": "fix a translated segment and re-render only that language", "workflow_heading": "Fix One Language" },
+    { "title": "Variants and Review Links", "route": "/variants", "doc": "docs/features/variants-review.md", "summary": "browse AI-dubbed variants and issue presigned review links", "workflow_heading": "Review Variants" },
+    { "title": "Bucket Explorer", "route": "/files", "doc": "docs/features/file-browser.md", "summary": "browse, preview and download every object in the bucket", "workflow_heading": "Browse the Bucket" },
+    { "title": "Metadata Extraction", "route": null, "doc": "docs/features/metadata-extraction.md", "summary": "image dimensions, EXIF, PDF info, checksums in the explorer" },
+    { "title": "Settings", "route": "/settings", "doc": "docs/features/settings.md", "summary": "theme, default languages, translator and review link lifetime", "workflow_heading": "Change Preferences" }
   ],
   "b2_surface": [
-    { "operation": "put_object", "why": "store an uploaded object" },
-    { "operation": "presigned PUT", "why": "the browser uploads bytes directly to B2, bypassing the Function payload cap" },
-    { "operation": "list_objects_v2", "why": "the shared full-bucket listing behind the file list and the stats cards" },
-    { "operation": "head_object", "why": "cheap per-key metadata, and the /health connectivity probe" },
-    { "operation": "get_object", "why": "re-read bytes to recompute rich metadata on demand" },
-    { "operation": "presigned GET", "why": "download and inline preview URLs" },
-    { "operation": "delete_object", "why": "remove an object" }
+    { "operation": "presigned PUT", "why": "the browser uploads the source video and the reference sample straight to B2" },
+    { "operation": "head_object", "why": "verify uploads, confirm a finished stage's checksum before skipping it on resume, and the /health probe" },
+    { "operation": "put_object", "why": "store every stage output, consent record, variant and manifest with a sha256" },
+    { "operation": "get_object", "why": "read the inputs of the next stage and the manifest" },
+    { "operation": "list_objects_v2", "why": "list jobs, speakers and variants, and back the full-bucket explorer" },
+    { "operation": "delete_object", "why": "delete a job, revoke a reference sample, replace a stale variant" },
+    { "operation": "presigned GET", "why": "per-variant review links and explorer downloads without a public bucket" }
   ],
-  "b2_key_prefix": "uploads/",
+  "b2_key_prefix": "dubbing/",
   "stack": {
-    "web": "Next.js 16, React 19, Tailwind v4, shadcn/ui, TanStack Query, Recharts",
-    "api": "FastAPI, Python 3.12+, boto3, Pydantic v2, Pillow, pypdf",
+    "web": "Next.js 16, React 19, Tailwind v4, shadcn/ui, TanStack Query",
+    "api": "FastAPI, Python 3.12+, boto3, Pydantic v2, PyTorch, Transformers, OpenVoice, MeloTTS, MuseTalk, ffmpeg",
     "storage": "Backblaze B2 (S3-compatible API)",
     "package_manager": "pnpm workspaces"
   },
-  "deployment_targets": ["vercel", "railway"],
+  "deployment_targets": [],
   "env_vars": [
     { "name": "B2_APPLICATION_KEY_ID", "required": true, "secret": true, "note": "B2 application key ID (**keyID** in the B2 console)" },
-    { "name": "B2_APPLICATION_KEY", "required": true, "secret": true, "note": "B2 application key (**applicationKey**) — shown once at creation" },
+    { "name": "B2_APPLICATION_KEY", "required": true, "secret": true, "note": "B2 application key (**applicationKey**), shown once at creation" },
     { "name": "B2_BUCKET_NAME", "required": true, "secret": false, "note": "bucket unique name (**Bucket Unique Name** in the B2 console)" },
     { "name": "B2_REGION", "required": true, "secret": false, "note": "the region inside the bucket's **Endpoint** (`s3.<region>.backblazeb2.com`); the S3 endpoint is derived from it" },
-    { "name": "B2_PUBLIC_URL_BASE", "required": false, "secret": false, "note": "public object base URL, when the bucket is public" },
-    { "name": "NEXT_PUBLIC_API_URL", "required": false, "secret": false, "note": "separate-origin deploys only; Next.js inlines it at build time" }
+    { "name": "B2_PUBLIC_URL_BASE", "required": false, "secret": false, "note": "public object base URL, only when the bucket is public; review links never need it" },
+    { "name": "DUBBING_DEVICE", "required": false, "secret": false, "note": "`auto` (CUDA, then MPS, then CPU), `cuda`, `mps` or `cpu`" },
+    { "name": "TRANSLATOR", "required": false, "secret": false, "note": "`madlad400-3b-mt` (default) or `m2m100-1.2b` for smaller GPUs" },
+    { "name": "LIPSYNC_ALLOW_CPU", "required": false, "secret": false, "note": "`1` forces a slow lip-sync attempt without CUDA; otherwise variants are audio-only dubs" },
+    { "name": "HF_TOKEN", "required": false, "secret": true, "note": "optional; every pinned model is public on huggingface.co" },
+    { "name": "HF_HOME", "required": false, "secret": false, "note": "local cache directory for model weights" },
+    { "name": "REVIEW_LINK_TTL_SECONDS", "required": false, "secret": false, "note": "default review link lifetime (default 3600, max 604800)" },
+    { "name": "NEXT_PUBLIC_API_URL", "required": false, "secret": false, "note": "API origin when the web app runs on a different host; Next.js inlines it at build time" }
   ],
-  "attribution_token": "b2ai-oss-start",
-  "repo": { "org": "backblaze-b2-samples", "name": "vibe-coding-starter-kit" },
-  "screenshots": [
-    {
-      "path": "docs/images/b2-starterkit-dashboard1.png",
-      "alt": "Dashboard view showing stat cards, upload activity chart, and recent uploads table",
-      "caption": "**Dashboard** — stats, upload activity, and recent uploads at a glance:"
-    },
-    {
-      "path": "docs/images/b2-starterkit-fileview2.png",
-      "alt": "File browser view showing a tree of files with hover actions",
-      "caption": "**File browser** — tree view with preview, download, and delete:"
-    }
-  ]
+  "attribution_token": "b2ai-video-dubbing-language-variants",
+  "repo": { "org": "backblaze-b2-samples", "name": "ai-video-dubbing-voice-clone-lip-sync" },
+  "screenshots": []
 }

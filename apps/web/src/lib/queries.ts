@@ -8,20 +8,39 @@ import {
 } from "@tanstack/react-query";
 import {
   ApiError,
+  createJob,
+  createReviewLinks,
+  createSpeaker,
   deleteFile,
+  deleteJob,
+  editTranslation,
   getDownloadUrl,
   getFileDetail,
   getFiles,
   getFileStats,
   getHealth,
+  getJob,
+  getJobs,
+  getModels,
   getPreviewUrl,
-  getUploadActivity,
+  getSpeakers,
+  rerenderLanguage,
+  revokeSpeaker,
+  runJob,
 } from "@/lib/api-client";
+import { isActive } from "@/lib/dubbing-options";
 import type {
+  ConsentRecord,
+  CreateJobRequest,
+  CreateSpeakerRequest,
   FileMetadata,
   FileMetadataDetail,
   FileUrlResponse,
-} from "@vibe-coding-starter-kit/shared";
+  JobSummary,
+  JobView,
+  ReviewLink,
+  TranslationEdit,
+} from "@ai-video-dubbing-voice-clone-lip-sync/shared";
 import { qk } from "@/lib/generated/query-keys";
 
 // Query keys are GENERATED from the API contract (`pnpm gen:api`) and their
@@ -61,13 +80,6 @@ export function useFileStats({ enabled = true }: QueryGate = {}) {
     queryKey: qk.stats(),
     queryFn: getFileStats,
     enabled,
-  });
-}
-
-export function useUploadActivity(days = 7) {
-  return useQuery({
-    queryKey: qk.uploadActivity(days),
-    queryFn: () => getUploadActivity(days),
   });
 }
 
@@ -150,8 +162,8 @@ export function useDownloadUrl() {
   const qc = useQueryClient();
   return useMutation<FileUrlResponse, ApiError, FileMetadata>({
     mutationFn: (file) => getDownloadUrl(file.key),
-    // The server counted a download, so the dashboard's "Total Downloads" is
-    // now stale. Cheap: /files/stats reads a cached bucket listing.
+    // The server counted a download, so the cached stats are now stale.
+    // Cheap: /files/stats reads a cached bucket listing.
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.stats() }),
   });
 }
@@ -166,5 +178,113 @@ export function useDeleteFile() {
       dropDeletedFileFromCache(qc, fileKey);
       qc.invalidateQueries({ queryKey: qk.all });
     },
+  });
+}
+
+// --- Dubbing ---------------------------------------------------------------
+
+const JOBS_ROOT = [...qk.all, "jobs"] as const;
+const SPEAKERS_ROOT = [...qk.all, "speakers"] as const;
+const FILES_ROOT = [...qk.all, "files"] as const;
+
+/** Path parameters are not part of the generated keys; append the id here. */
+export const jobKey = (videoId: string) => [...qk.job(), videoId] as const;
+
+// Pinned model list, device and lip-sync availability. Changes only when the
+// API restarts, so it is cached for a minute.
+export function useModels() {
+  return useQuery({ queryKey: qk.models(), queryFn: getModels, staleTime: 60_000 });
+}
+
+export function useSpeakers() {
+  return useQuery({ queryKey: qk.speakers(), queryFn: getSpeakers });
+}
+
+export function useCreateSpeaker() {
+  const qc = useQueryClient();
+  return useMutation<ConsentRecord, ApiError, CreateSpeakerRequest>({
+    mutationFn: createSpeaker,
+    onSuccess: () => qc.invalidateQueries({ queryKey: SPEAKERS_ROOT }),
+  });
+}
+
+export function useRevokeSpeaker() {
+  const qc = useQueryClient();
+  return useMutation<ConsentRecord, ApiError, string>({
+    mutationFn: revokeSpeaker,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: SPEAKERS_ROOT });
+      qc.invalidateQueries({ queryKey: FILES_ROOT });
+    },
+  });
+}
+
+// The library polls every 5 s while any job is queued or running, and stops
+// once everything has settled.
+export function useJobs(status?: string) {
+  return useQuery<JobSummary[], ApiError>({
+    queryKey: qk.jobs(status),
+    queryFn: () => getJobs(status),
+    refetchInterval: (query) =>
+      query.state.data?.some((j) => isActive(j.status)) ? 5_000 : false,
+  });
+}
+
+// Job detail polls every 2 s while the worker has it, for the stage timeline.
+export function useJob(videoId: string | null) {
+  return useQuery<JobView, ApiError>({
+    queryKey: jobKey(videoId ?? ""),
+    queryFn: () => getJob(videoId as string),
+    enabled: !!videoId,
+    refetchInterval: (query) => {
+      const view = query.state.data;
+      return view && isActive(view.manifest.status, view.live.state) ? 2_000 : false;
+    },
+  });
+}
+
+function useJobMutation<TVars, TResult = JobView>(
+  fn: (vars: TVars) => Promise<TResult>,
+) {
+  const qc = useQueryClient();
+  return useMutation<TResult, ApiError, TVars>({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: JOBS_ROOT });
+      qc.invalidateQueries({ queryKey: FILES_ROOT });
+    },
+  });
+}
+
+export function useCreateJob() {
+  return useJobMutation((body: CreateJobRequest) => createJob(body));
+}
+
+export function useRunJob() {
+  return useJobMutation((videoId: string) => runJob(videoId));
+}
+
+export function useEditTranslation() {
+  return useJobMutation(
+    (v: { videoId: string; lang: string; edit: TranslationEdit }) =>
+      editTranslation(v.videoId, v.lang, v.edit),
+  );
+}
+
+export function useRerender() {
+  return useJobMutation((v: { videoId: string; lang: string }) =>
+    rerenderLanguage(v.videoId, v.lang),
+  );
+}
+
+export function useDeleteJob() {
+  return useJobMutation((videoId: string) => deleteJob(videoId));
+}
+
+// A mutation, not a query: each call mints new presigned URLs with their own
+// expiry, which must never be served from a cache.
+export function useReviewLinks() {
+  return useMutation<ReviewLink[], ApiError, { videoId: string; ttl: number }>({
+    mutationFn: ({ videoId, ttl }) => createReviewLinks(videoId, ttl),
   });
 }
