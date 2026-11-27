@@ -133,25 +133,38 @@ expected.
 driver check, a Python 3.11 `uv` venv, `requirements-model.txt`,
 `pnpm models:setup`, the VRAM preflight and an SSH tunnel to the web UI.
 
-**Locally for development (CPU or Apple MPS, M2M100, lip sync off).** Lip sync
-needs CUDA; without it, variants are the dubbed audio on the original video and
-the job says so. Use a separate Python 3.11 venv outside the repository and
-skip the OpenMMLab packages, which only lip sync needs:
+**Locally on an Apple-silicon Mac (MPS, M2M100, lip sync on).** Every stage
+runs on MPS; a 10 s clip takes about 6 minutes end to end, most of it lip sync.
+Use a separate Python 3.11 venv outside the repository. `requirements-model.txt`
+lists a CUDA wheel index and OpenMMLab find-links that only serve Linux builds,
+so the recipe strips them, and builds `mmcv` from source (several minutes; the
+compiler flag lets current Apple clang accept torch 2.0.1's headers):
 
 ```bash
 uv venv --python 3.11 ~/.venvs/dubbing-models
 cd services/api
-uv pip install --python ~/.venvs/dubbing-models/bin/python -r requirements.lock
-grep -vE '^(mmengine|mmcv|mmdet|mmpose)==' requirements-model.txt > /tmp/req-model-local.txt
-uv pip install --python ~/.venvs/dubbing-models/bin/python -r /tmp/req-model-local.txt
-uv pip install --python ~/.venvs/dubbing-models/bin/python --no-deps -r requirements-model-git.txt
-~/.venvs/dubbing-models/bin/python scripts/setup_models.py --skip-lipsync
+PY=~/.venvs/dubbing-models/bin/python
+uv pip install --python $PY -r requirements.lock
+grep -vE '^(--extra-index-url|--find-links|mmengine==|mmcv==|mmdet==|mmpose==)' \
+  requirements-model.txt > /tmp/req-model-local.txt
+uv pip install --python $PY -r /tmp/req-model-local.txt
+uv pip install --python $PY --no-deps -r requirements-model-git.txt
+# Lip sync only: OpenMMLab, built without isolation against the torch above
+uv pip install --python $PY pip
+CFLAGS=-Wno-invalid-specialization CXXFLAGS=-Wno-invalid-specialization MMCV_WITH_OPS=1 \
+  uv pip install --python $PY --no-build-isolation -c /tmp/req-model-local.txt \
+  $(grep -E '^(mmengine|mmcv|mmdet|mmpose)==' requirements-model.txt)
+$PY scripts/setup_models.py --translator m2m100-1.2b
 TRANSLATOR=m2m100-1.2b ~/.venvs/dubbing-models/bin/uvicorn main:app --port 8000
 # second terminal, repo root
 pnpm dev:web
 ```
 
-Then dub a 10 to 30 s clip into Spanish and French with lip sync off.
+Then dub a 10 to 30 s clip into Spanish and French. To skip lip sync (no
+OpenMMLab build), leave out the two "Lip sync only" commands, add
+`--skip-lipsync` to `setup_models.py` and turn lip sync off on the New job form.
+On Linux or WSL2 without a GPU the same recipe works, but lip sync falls back to
+audio-only dubs unless `LIPSYNC_ALLOW_CPU=1`.
 
 ### Supported local environments
 
@@ -393,8 +406,10 @@ API is meant to run on a private host, and the model licenses (above) are yours
 to check against your use.
 
 **Does it need a GPU?**
-Lip sync (MuseTalk) needs CUDA. Transcription, translation and voice also run
-on Apple MPS or CPU, slowly; without CUDA, variants are audio-only dubs.
+A CUDA GPU or an Apple-silicon Mac. Every stage, lip sync included, runs on
+CUDA or Apple MPS (an M-series Mac
+dubs a 10 s clip with lip sync in about 6 minutes). On CPU only, variants are
+audio-only dubs unless you set `LIPSYNC_ALLOW_CPU=1`.
 
 **Can it dub several speakers in one video?**
 No. One speaker per video; diarization is out of scope.

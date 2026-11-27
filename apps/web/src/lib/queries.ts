@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -28,7 +29,7 @@ import {
   revokeSpeaker,
   runJob,
 } from "@/lib/api-client";
-import { isActive } from "@/lib/dubbing-options";
+import { isActive, withQueuedState } from "@/lib/dubbing-options";
 import type {
   ConsentRecord,
   CreateJobRequest,
@@ -230,14 +231,20 @@ export function useJobs(status?: string) {
   });
 }
 
+// Marks the Run / Resume and Re-render mutations, so the job poll can pause
+// while one is in flight instead of overwriting its optimistic "queued" state.
+const QUEUE_MUTATION_KEY = [...JOBS_ROOT, "queue"] as const;
+
 // Job detail polls every 2 s while the worker has it, for the stage timeline.
 export function useJob(videoId: string | null) {
+  const queueing = useIsMutating({ mutationKey: QUEUE_MUTATION_KEY }) > 0;
   return useQuery<JobView, ApiError>({
     queryKey: jobKey(videoId ?? ""),
     queryFn: () => getJob(videoId as string),
     enabled: !!videoId,
     refetchInterval: (query) => {
       const view = query.state.data;
+      if (queueing) return false;
       return view && isActive(view.manifest.status, view.live.state) ? 2_000 : false;
     },
   });
@@ -260,8 +267,37 @@ export function useCreateJob() {
   return useJobMutation((body: CreateJobRequest) => createJob(body));
 }
 
+// Run / Resume and Re-render flip the cached job to "queued" on click, then
+// replace it with the API's answer (which is already queued), so the page never
+// shows the old settled state while the request is in flight.
+function useQueueJobMutation<TVars>(
+  videoIdOf: (vars: TVars) => string,
+  fn: (vars: TVars) => Promise<JobView>,
+) {
+  const qc = useQueryClient();
+  return useMutation<JobView, ApiError, TVars, { previous?: JobView }>({
+    mutationKey: QUEUE_MUTATION_KEY,
+    mutationFn: fn,
+    onMutate: async (vars) => {
+      const key = jobKey(videoIdOf(vars));
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc.getQueryData<JobView>(key);
+      if (previous) qc.setQueryData<JobView>(key, withQueuedState(previous));
+      return { previous };
+    },
+    onError: (_e, vars, context) => {
+      if (context?.previous) qc.setQueryData(jobKey(videoIdOf(vars)), context.previous);
+    },
+    onSuccess: (view, vars) => {
+      qc.setQueryData(jobKey(videoIdOf(vars)), view);
+      qc.invalidateQueries({ queryKey: JOBS_ROOT });
+      qc.invalidateQueries({ queryKey: FILES_ROOT });
+    },
+  });
+}
+
 export function useRunJob() {
-  return useJobMutation((videoId: string) => runJob(videoId));
+  return useQueueJobMutation((videoId: string) => videoId, (videoId) => runJob(videoId));
 }
 
 export function useEditTranslation() {
@@ -272,8 +308,9 @@ export function useEditTranslation() {
 }
 
 export function useRerender() {
-  return useJobMutation((v: { videoId: string; lang: string }) =>
-    rerenderLanguage(v.videoId, v.lang),
+  return useQueueJobMutation(
+    (v: { videoId: string; lang: string }) => v.videoId,
+    (v) => rerenderLanguage(v.videoId, v.lang),
   );
 }
 

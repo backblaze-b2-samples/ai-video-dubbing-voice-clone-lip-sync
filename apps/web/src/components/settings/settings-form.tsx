@@ -19,6 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { TranslatorOptions } from "@/components/jobs/translator-options";
 import {
   Select,
   SelectContent,
@@ -26,26 +27,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  TARGET_LANGUAGES,
-  TRANSLATOR_OPTIONS,
-  TTL_OPTIONS,
-  languageLabel,
-} from "@/lib/dubbing-options";
+import { TARGET_LANGUAGES, TTL_OPTIONS, languageLabel } from "@/lib/dubbing-options";
 import {
   DUBBING_PREFERENCES_DEFAULTS,
+  initialTranslator,
   loadDubbingPreferences,
   saveDubbingPreferences,
+  serverDefaultTranslator,
 } from "@/lib/dubbing-preferences";
+import { useModels } from "@/lib/queries";
 import { settingsSchema, type SettingsValues } from "@/lib/settings-schema";
 import { DEFAULT_THEME, THEME_OPTIONS, normalizeTheme } from "@/lib/theme-preference";
 
-function toForm(theme: SettingsValues["theme"]): SettingsValues {
+function toForm(theme: SettingsValues["theme"], serverTranslator?: string): SettingsValues {
   const prefs = loadDubbingPreferences();
   return {
     theme,
     defaultLanguages: prefs.defaultLanguages,
-    translator: prefs.translator,
+    // Nothing saved yet: the API's configured TRANSLATOR, same as the New job form.
+    translator: initialTranslator(serverTranslator),
     reviewLinkTtl: String(prefs.reviewLinkTtl),
   };
 }
@@ -67,12 +67,20 @@ export function SettingsForm() {
   const { setTheme, theme } = useTheme();
   const hydratedRef = useRef(false);
   const form = useForm<SettingsValues>({ resolver: zodResolver(settingsSchema), defaultValues });
+  const { data: models } = useModels();
+  const serverDefault = serverDefaultTranslator(models?.translator);
 
   useEffect(() => {
     if (hydratedRef.current || theme === undefined) return;
     hydratedRef.current = true;
-    form.reset(toForm(normalizeTheme(theme)));
-  }, [form, theme]);
+    form.reset(toForm(normalizeTheme(theme), models?.translator));
+  }, [form, theme, models?.translator]);
+  // /models can answer after the form hydrated: follow it unless the user picked one.
+  useEffect(() => {
+    if (models && !form.getFieldState("translator").isDirty) {
+      form.setValue("translator", initialTranslator(models.translator));
+    }
+  }, [form, models]);
 
   const onSubmit = (values: SettingsValues) => {
     setSubmitting(true);
@@ -127,16 +135,11 @@ export function SettingsForm() {
               <FormItem>
                 <FormLabel>Default translator</FormLabel>
                 <FormControl>
-                  <RadioGroup value={field.value} onValueChange={field.onChange} className="space-y-1">
-                    {TRANSLATOR_OPTIONS.map((t) => (
-                      <label key={t.value} className="flex cursor-pointer items-center gap-2 text-sm">
-                        <RadioGroupItem value={t.value} />
-                        {t.label}
-                        <span className="text-xs text-muted-foreground">{t.hint}</span>
-                      </label>
-                    ))}
-                  </RadioGroup>
+                  <TranslatorOptions value={field.value} onChange={field.onChange} defaultId={serverDefault} />
                 </FormControl>
+                <FormDescription>
+                  Default is the API&apos;s configured translator (<code>TRANSLATOR</code>).
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )} />
@@ -187,7 +190,7 @@ export function SettingsForm() {
         </Card>
 
         <div className="flex items-center justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => form.reset(defaultValues)}>
+          <Button type="button" variant="outline" onClick={() => form.reset({ ...defaultValues, translator: serverDefault })}>
             Reset
           </Button>
           <Button type="submit" disabled={submitting}>

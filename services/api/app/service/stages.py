@@ -3,6 +3,7 @@ scratch dir), writes one output with a sha256, and returns a StageOutput the
 runner records in the manifest."""
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -39,6 +40,8 @@ class StageContext:
     _consent: ConsentRef | None = None
     _tone: object = None
     cache: dict = field(default_factory=dict)
+    # Set by the runner per stage: report(fraction 0..1, detail) for long stages.
+    report: Callable[[float, str | None], None] = lambda _fraction, _detail=None: None
 
     @property
     def store(self):
@@ -153,6 +156,7 @@ def run_voice(ctx: StageContext, m: DubbingManifest, lang: str) -> StageOutput:
         fitted = ctx.work / f"{lang}-fit-{i:04d}.wav"
         media.time_fit(norm, slot, fitted)
         placements.append((seg.start, fitted))
+        ctx.report((i + 1) / len(doc.segments), f"segment {i + 1}/{len(doc.segments)}")
     track = media.assemble_track(placements, total, ctx.work / f"{lang}-audio.wav")
     key = keys.audio_key(m.video_id, lang)
     digest, size = ctx.store.put_file(key, track, "audio/wav", {
@@ -166,7 +170,7 @@ def run_voice(ctx: StageContext, m: DubbingManifest, lang: str) -> StageOutput:
 
 def lipsync_warning(device: str, lang: str) -> str:
     return (f"lip sync unavailable on {device}: the {lang} variant is the dubbed audio on "
-            "the original video (no CUDA; set LIPSYNC_ALLOW_CPU=1 to force a slow CPU run)")
+            "the original video (no CUDA or MPS; set LIPSYNC_ALLOW_CPU=1 to force a slow CPU run)")
 
 
 def run_lipsync(ctx: StageContext, m: DubbingManifest, lang: str) -> StageOutput:
@@ -177,7 +181,8 @@ def run_lipsync(ctx: StageContext, m: DubbingManifest, lang: str) -> StageOutput
     tags = ai_tags(m.video_id, lang)
     lip_synced = m.lip_sync and a.lipsync_available
     if lip_synced:
-        fps = a.lipsync.render(src, audio, ctx.work / f"{lang}-frames", ctx.work)
+        fps = a.lipsync.render(src, audio, ctx.work / f"{lang}-frames", ctx.work,
+                               on_progress=ctx.report)
         media.encode_frames(ctx.work / f"{lang}-frames", fps, audio, out, tags)
         model = a.lipsync.model_id
         rev, lic = _spec_fields(model)

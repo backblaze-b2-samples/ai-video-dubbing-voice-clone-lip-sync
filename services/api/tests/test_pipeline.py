@@ -85,6 +85,33 @@ def test_lipsync_runs_when_available(tmp_path):
     assert not any("lip sync unavailable" in w for w in m.warnings)
 
 
+def test_long_stages_report_progress_within_the_stage(tmp_path):
+    """Voice reports per segment and lip sync per frame, so the job bar moves
+    inside a stage instead of only between stages."""
+    services = make_services(tmp_path, device="cuda", lipsync_available=True)
+    calls = []
+    services.queue._progress = lambda _vid: lambda *args: calls.append(args)
+    _create(services, tmp_path, langs=("es",))
+    inner = [c for c in calls if len(c) == 5]
+    voice = [c for c in inner if c[0] == "voice"]
+    lipsync = [c for c in inner if c[0] == "lipsync"]
+    assert [c[4] for c in voice] == ["segment 1/2", "segment 2/2"]
+    assert [c[4] for c in lipsync] == ["frame 1/2", "frame 2/2"]
+    assert lipsync[0][3] == 0.5 and lipsync[-1][3] == 1.0
+    # plan: extract, transcribe, translate, voice, lipsync -> lipsync is index 4 of 5
+    assert lipsync[0][2] == pytest.approx(4.5 / 5)
+    fractions = [c[2] for c in calls]
+    assert fractions == sorted(fractions)
+
+
+def test_live_status_exposes_the_stage_fraction(services):
+    report = services.queue._progress("demo-intro")
+    report("lipsync", "es", 0.9, 0.5, "frame 125/250")
+    live = services.queue.live("demo-intro")
+    assert live.stage_progress == 0.5 and live.stage_detail == "frame 125/250"
+    assert live.progress == 0.9 and live.current_stage == "lipsync"
+
+
 def test_models_are_released_between_families(services, tmp_path):
     _create(services, tmp_path)
     a = services.adapters

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -21,7 +22,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -32,14 +32,15 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Dropzone } from "@/components/upload/dropzone";
 import { UploadProgress } from "@/components/upload/upload-progress";
+import { TranslatorOptions } from "./translator-options";
 import { useDirectUpload } from "@/components/upload/use-direct-upload";
 import { ApiError, uploadSource } from "@/lib/api-client";
+import { TARGET_LANGUAGES, languageLabel } from "@/lib/dubbing-options";
 import {
-  TARGET_LANGUAGES,
-  TRANSLATOR_OPTIONS,
-  languageLabel,
-} from "@/lib/dubbing-options";
-import { loadDubbingPreferences } from "@/lib/dubbing-preferences";
+  initialTranslator,
+  loadDubbingPreferences,
+  serverDefaultTranslator,
+} from "@/lib/dubbing-preferences";
 import { newJobSchema, type NewJobValues } from "@/lib/dubbing-schema";
 import { useCreateJob, useModels, useSpeakers } from "@/lib/queries";
 import { MAX_SOURCE_BYTES, SOURCE_VIDEO_TYPES } from "@/lib/upload-file-types";
@@ -69,13 +70,15 @@ export function NewJobForm() {
   useEffect(() => {
     const prefs = loadDubbingPreferences();
     form.setValue("targetLanguages", prefs.defaultLanguages);
-    form.setValue("translator", prefs.translator);
   }, [form]);
   useEffect(() => {
+    form.setValue("translator", initialTranslator(models?.translator));
     if (models) form.setValue("lipSync", models.lipsync_available);
   }, [form, models]);
 
   const busy = upload.phase === "uploading" || createJob.isPending;
+  // A job needs a consented speaker; until one exists the form cannot submit.
+  const noSpeaker = !speakersLoading && consented.length === 0;
 
   const onSubmit = async (values: NewJobValues) => {
     if (!file) {
@@ -104,14 +107,21 @@ export function NewJobForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {!speakersLoading && consented.length === 0 && (
-          <Alert>
-            <AlertTitle>No consented speaker yet</AlertTitle>
+        {noSpeaker && (
+          <Alert variant="destructive">
+            <UserPlus />
+            <AlertTitle>Add a speaker before you start a job</AlertTitle>
             <AlertDescription>
-              <span>
-                A voice is cloned only from a reference sample with a consent record.{" "}
-                <Link href="/speakers" className="underline">Add a speaker</Link> first.
-              </span>
+              <p>
+                A voice is cloned only from a reference sample with a signed consent record, and
+                no consented speaker exists yet. Upload and dub stays disabled until you add one.
+              </p>
+              <Button asChild size="sm" className="mt-2">
+                <Link href="/speakers">
+                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add a speaker
+                </Link>
+              </Button>
             </AlertDescription>
           </Alert>
         )}
@@ -230,15 +240,11 @@ export function NewJobForm() {
               <FormItem>
                 <FormLabel>Translator</FormLabel>
                 <FormControl>
-                  <RadioGroup value={field.value} onValueChange={field.onChange} className="space-y-1">
-                    {TRANSLATOR_OPTIONS.map((t) => (
-                      <label key={t.value} className="flex cursor-pointer items-center gap-2 text-sm">
-                        <RadioGroupItem value={t.value} />
-                        {t.label}
-                        <span className="text-xs text-muted-foreground">{t.hint}</span>
-                      </label>
-                    ))}
-                  </RadioGroup>
+                  <TranslatorOptions
+                    value={field.value}
+                    onChange={field.onChange}
+                    defaultId={serverDefaultTranslator(models?.translator)}
+                  />
                 </FormControl>
                 <FormDescription>M2M100 if your GPU has less than 16 GB.</FormDescription>
                 <FormMessage />
@@ -251,8 +257,8 @@ export function NewJobForm() {
                   <FormLabel>Lip sync (MuseTalk 1.5)</FormLabel>
                   <FormDescription>
                     {lipsyncAvailable
-                      ? "On when CUDA is present. Off renders the dubbed audio on the original video."
-                      : `Unavailable on ${models?.device ?? "this host"}: lip sync needs CUDA. Variants will be audio-only dubs.`}
+                      ? "On when CUDA or Apple MPS is present. Off renders the dubbed audio on the original video."
+                      : `Unavailable on ${models?.device ?? "this host"}: lip sync needs CUDA or Apple MPS. Variants will be audio-only dubs.`}
                   </FormDescription>
                 </div>
                 <FormControl>
@@ -263,11 +269,20 @@ export function NewJobForm() {
           </CardContent>
         </Card>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {noSpeaker && (
+            <p id="no-speaker-reason" className="text-sm text-muted-foreground">
+              Add a consented speaker first.
+            </p>
+          )}
           <Button type="button" variant="outline" onClick={() => router.push("/")} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" disabled={busy}>
+          <Button
+            type="submit"
+            disabled={busy || noSpeaker}
+            aria-describedby={noSpeaker ? "no-speaker-reason" : undefined}
+          >
             {upload.phase === "uploading" ? "Uploading…" : createJob.isPending ? "Creating…" : "Upload and dub"}
           </Button>
         </div>

@@ -16,10 +16,13 @@ export function VariantPlayer({
   objectKey,
   lipSynced,
   title,
+  primary = false,
 }: {
   objectKey: string;
   lipSynced: boolean;
   title: string;
+  /** Filled button: the page's main action (a finished job's variant). */
+  primary?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { data, isLoading, error } = usePreviewUrl(objectKey, open);
@@ -31,7 +34,7 @@ export function VariantPlayer({
         <Badge variant="outline">{lipSynced ? "Lip-synced" : "Audio-only dub"}</Badge>
       </div>
       {!open ? (
-        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <Button type="button" variant={primary ? "default" : "outline"} size="sm" onClick={() => setOpen(true)}>
           <Play className="h-3.5 w-3.5" aria-hidden="true" />
           Play {title}
         </Button>

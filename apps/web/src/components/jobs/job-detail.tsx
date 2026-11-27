@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, Play, Trash2 } from "lucide-react";
+import { AlertTriangle, Loader2, Play, Trash2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -31,7 +31,13 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/api-client";
-import { isActive, languageLabel, STAGE_LABELS, statusTone } from "@/lib/dubbing-options";
+import {
+  firstFailedStage,
+  isActive,
+  languageLabel,
+  STAGE_LABELS,
+  statusTone,
+} from "@/lib/dubbing-options";
 import { useDeleteJob, useJob, useRunJob } from "@/lib/queries";
 import { LanguagePanel } from "./language-panel";
 import { ReviewLinksDialog } from "./review-links-dialog";
@@ -54,6 +60,7 @@ export function JobDetail() {
   const busy = isActive(m.status, view.live.state);
   const done = m.stages.filter((s) => s.status === "done").length;
   const progress = Math.round((busy ? view.live.progress : done / m.stages.length) * 100);
+  const failed = busy ? undefined : firstFailedStage(m.stages);
 
   const onRun = () =>
     run.mutate(m.video_id, {
@@ -82,7 +89,15 @@ export function JobDetail() {
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={onRun} disabled={busy || run.isPending}>
+          {/* A finished job's main action is reviewing its variant (the filled
+              Play button in the language panel), so Run again is secondary. */}
+          <Button
+            type="button"
+            size="sm"
+            variant={m.status === "succeeded" ? "outline" : "default"}
+            onClick={onRun}
+            disabled={busy || run.isPending}
+          >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             {m.status === "succeeded" ? "Run again" : "Run / Resume"}
           </Button>
@@ -114,8 +129,18 @@ export function JobDetail() {
       </div>
 
       <div className="space-y-1">
-        <Progress value={progress} aria-label="Job progress" />
-        <p className="text-xs text-muted-foreground" aria-live="polite">
+        {/* aria-valuenow/-text are passed here because the generated
+            components/ui/progress.tsx does not forward `value` to the root. */}
+        <Progress
+          value={progress}
+          aria-label="Job progress"
+          aria-valuenow={progress}
+          aria-valuetext={`${progress}%`}
+        />
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+          {busy && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          )}
           {busy
             ? `${view.live.state === "queued" ? "Queued" : "Running"}${
                 view.live.current_stage
@@ -123,10 +148,27 @@ export function JobDetail() {
                       view.live.current_language ? ` (${languageLabel(view.live.current_language)})` : ""
                     }`
                   : ""
-              }`
+              }${view.live.stage_detail ? ` · ${view.live.stage_detail}` : ""} · ${progress}%`
             : `${done} of ${m.stages.length} stages done`}
         </p>
       </div>
+
+      {failed && (
+        <Alert variant="destructive">
+          <XCircle />
+          <AlertTitle>
+            {STAGE_LABELS[failed.stage] ?? failed.stage}
+            {failed.language ? ` (${languageLabel(failed.language)})` : ""} failed
+          </AlertTitle>
+          <AlertDescription>
+            <p className="break-words">{failed.error ?? "The stage stopped without a message."}</p>
+            <p>
+              Fix the cause, then press Run / Resume: finished stages are skipped and the job
+              continues from this one.
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {m.warnings.length > 0 && (
         <Alert variant={m.status === "refused" || m.status === "failed" ? "destructive" : "default"}>
@@ -165,7 +207,7 @@ export function JobDetail() {
           <CardTitle className="card-title">Stages</CardTitle>
         </CardHeader>
         <CardContent className="p-5">
-          <StageTimeline stages={m.stages} />
+          <StageTimeline stages={m.stages} live={busy ? view.live : undefined} />
         </CardContent>
       </Card>
 

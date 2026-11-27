@@ -32,6 +32,22 @@ from app.repo.model_cache import check_hf_endpoint, hf_file, hub_offline, import
 logger = logging.getLogger(__name__)
 
 
+def _converter_without_watermark(api, config_path: str, device: str):
+    """ToneColorConverter with no watermark model.
+
+    At the pinned OpenVoice commit, `ToneColorConverter.__init__` forwards
+    every kwarg to `OpenVoiceBaseClass.__init__`, which rejects
+    `enable_watermark`, and leaving it out imports `wavmark` and downloads
+    its model unpinned. So the base class is initialised directly and the
+    two attributes the converter's own `__init__` would set are set here.
+    """
+    converter = api.ToneColorConverter.__new__(api.ToneColorConverter)
+    api.OpenVoiceBaseClass.__init__(converter, config_path, device=device)
+    converter.watermark_model = None
+    converter.version = getattr(converter.hps, "_version_", "v1")
+    return converter
+
+
 class OpenVoiceCloner:
     model_id = VOICE_MODEL
 
@@ -59,7 +75,7 @@ class OpenVoiceCloner:
         ckpt = hf_file(self.spec, "converter/checkpoint.pth")
         with hub_offline():
             api = import_or_explain("openvoice.api")
-            converter = api.ToneColorConverter(config, device=self.device, enable_watermark=False)
+            converter = _converter_without_watermark(api, config, self.device)
             converter.load_ckpt(ckpt)
         self._converter = converter
         self.loads += 1

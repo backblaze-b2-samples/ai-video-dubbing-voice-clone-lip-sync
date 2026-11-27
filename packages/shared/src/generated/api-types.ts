@@ -196,8 +196,18 @@ export interface LiveStatus {
   current_language: string | null;
   current_stage: string | null;
   error: string | null;
-  /** 0..1 share of the job's stages finished. */
+  /**
+   * 0..1 share of the job's stages finished, including the running stage's
+   * own share.
+   */
   progress: number;
+  /** What the running stage is on, e.g. `frame 120/250`. */
+  stage_detail: string | null;
+  /**
+   * 0..1 share of the running stage done, for stages that report it (voice
+   * per segment, lip sync per frame).
+   */
+  stage_progress: number | null;
   state: string;
 }
 

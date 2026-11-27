@@ -63,11 +63,14 @@ class JobQueue:
                 self._queue.task_done()
 
     def _progress(self, video_id: str):
-        def report(stage: str | None, language: str | None, fraction: float) -> None:
+        def report(stage: str | None, language: str | None, fraction: float,
+                   stage_fraction: float | None = None, detail: str | None = None) -> None:
             with self._lock:
                 self._live[video_id] = LiveStatus(
                     state="running", current_stage=stage, current_language=language,
                     progress=round(fraction, 3),
+                    stage_progress=None if stage_fraction is None else round(stage_fraction, 3),
+                    stage_detail=detail,
                 )
         return report
 

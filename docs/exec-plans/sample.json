@@ -42,7 +42,7 @@
     { "name": "B2_PUBLIC_URL_BASE", "required": false, "secret": false, "note": "public object base URL, only when the bucket is public; review links never need it" },
     { "name": "DUBBING_DEVICE", "required": false, "secret": false, "note": "`auto` (CUDA, then MPS, then CPU), `cuda`, `mps` or `cpu`" },
     { "name": "TRANSLATOR", "required": false, "secret": false, "note": "`madlad400-3b-mt` (default) or `m2m100-1.2b` for smaller GPUs" },
-    { "name": "LIPSYNC_ALLOW_CPU", "required": false, "secret": false, "note": "`1` forces a slow lip-sync attempt without CUDA; otherwise variants are audio-only dubs" },
+    { "name": "LIPSYNC_ALLOW_CPU", "required": false, "secret": false, "note": "`1` forces a slow lip-sync attempt without CUDA or MPS; otherwise variants are audio-only dubs" },
     { "name": "HF_TOKEN", "required": false, "secret": true, "note": "optional; every pinned model is public on huggingface.co" },
     { "name": "HF_HOME", "required": false, "secret": false, "note": "local cache directory for model weights" },
     { "name": "REVIEW_LINK_TTL_SECONDS", "required": false, "secret": false, "note": "default review link lifetime (default 3600, max 604800)" },

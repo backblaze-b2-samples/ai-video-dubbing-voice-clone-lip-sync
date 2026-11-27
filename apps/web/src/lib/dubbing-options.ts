@@ -25,7 +25,7 @@ export const TRANSLATOR_OPTIONS = [
   {
     value: "madlad400-3b-mt",
     label: "MADLAD-400 3B",
-    hint: "Default. Best quality; wants a 16 GB+ GPU.",
+    hint: "Best quality; wants a 16 GB+ GPU.",
   },
   {
     value: "m2m100-1.2b",
@@ -34,6 +34,7 @@ export const TRANSLATOR_OPTIONS = [
   },
 ] as const;
 export type TranslatorId = (typeof TRANSLATOR_OPTIONS)[number]["value"];
+/** Fallback only: the API's configured `TRANSLATOR` (from /models) is the default shown. */
 export const DEFAULT_TRANSLATOR: TranslatorId = "madlad400-3b-mt";
 
 export const TTL_OPTIONS = [
@@ -83,4 +84,54 @@ export function isActive(status: string, liveState?: string): boolean {
     liveState === "queued" ||
     liveState === "running"
   );
+}
+
+interface StageLike {
+  stage: string;
+  language?: string | null;
+  status: string;
+  error?: string | null;
+}
+interface LiveLike {
+  state: string;
+  current_stage: string | null;
+  current_language: string | null;
+}
+
+/**
+ * The status a stage row shows. The worker's live status is the authority for
+ * which stage is running right now, so the row it points at reads "running"
+ * even before the manifest write that marks it lands in a poll.
+ */
+export function displayStageStatus(stage: StageLike, live?: LiveLike | null): string {
+  if (
+    live?.state === "running" &&
+    live.current_stage === stage.stage &&
+    (live.current_language ?? null) === (stage.language ?? null) &&
+    stage.status !== "done" &&
+    stage.status !== "failed"
+  ) {
+    return "running";
+  }
+  return stage.status;
+}
+
+/**
+ * The job view to show the moment Run / Resume or Re-render is pressed: the
+ * worker's state reads "queued" right away, so the spinner, the disabled
+ * buttons and the 2 s polling start before the API call returns.
+ */
+export function withQueuedState<
+  T extends { manifest: { status: string }; live: { state: string } },
+>(view: T): T {
+  return {
+    ...view,
+    manifest: { ...view.manifest, status: "queued" },
+    live: { ...view.live, state: "queued", stage_progress: null, stage_detail: null },
+  };
+}
+
+/** The first failed stage with its error, for the job page's failure alert. */
+export function firstFailedStage<T extends StageLike>(stages: T[]): T | undefined {
+  return stages.find((s) => s.status === "failed");
 }

@@ -58,9 +58,9 @@ def test_device_falls_back_to_cpu_without_torch(monkeypatch):
         device.resolve_device("tpu")
 
 
-def test_lipsync_needs_cuda_unless_forced():
+def test_lipsync_needs_cuda_or_mps_unless_forced():
     assert lipsync_available("cuda", False)
-    assert not lipsync_available("mps", False)
+    assert lipsync_available("mps", False)
     assert not lipsync_available("cpu", False)
     assert lipsync_available("cpu", True)
 

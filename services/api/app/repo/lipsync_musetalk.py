@@ -7,11 +7,14 @@ inference flow follows MuseTalk's `scripts/inference.py` (v15), with one
 change: blending uses the MediaPipe lower-face mask instead of MuseTalk's face
 parser, whose weights declare no license and are never downloaded.
 
-Runs on CUDA. Without CUDA the service muxes the dubbed audio instead, unless
-`LIPSYNC_ALLOW_CPU=1`.
+Runs on CUDA (fp16) or Apple MPS (fp32; about 5 minutes for a 10 s clip on an
+M-series laptop). MuseTalk's own preprocessing (DWPose, S3FD) picks CUDA or
+CPU by itself. With neither CUDA nor MPS the service muxes the dubbed audio
+instead, unless `LIPSYNC_ALLOW_CPU=1`.
 """
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 from app.config.models import LIPSYNC_MODEL, get_model
@@ -32,9 +35,29 @@ LIPSYNC_FPS = 25.0  # MuseTalk is trained on 25 fps video
 EXTRA_MARGIN = 10  # v15 extends the face box downward by this many pixels
 BATCH_SIZE = 8
 
+StageReport = Callable[[float, str | None], None]
+
+
+def _counted(report: StageReport, phases: list[tuple[float, float, str]]):
+    """A drop-in for MuseTalk's module-level `tqdm` that also reports progress.
+
+    `get_landmark_and_bbox` runs two tqdm loops (read the frames, then detect
+    landmarks); each call takes the next `(start, end, label)` phase, so the
+    reported fraction only moves forward."""
+    calls = iter(phases)
+
+    def wrap(iterable, *_args, **_kwargs):
+        start, end, label = next(calls, phases[-1])
+        items = list(iterable)
+        for k, item in enumerate(items):
+            yield item
+            report(start + (end - start) * (k + 1) / len(items),
+                   f"{label} {k + 1}/{len(items)}")
+    return wrap
+
 
 def lipsync_available(device: str, allow_cpu: bool) -> bool:
-    return device == "cuda" or allow_cpu
+    return device in ("cuda", "mps") or allow_cpu
 
 
 class MuseTalkLipSync:
@@ -112,13 +135,20 @@ class MuseTalkLipSync:
             raise RuntimeError("no face found in the source video; lip sync needs a visible face")
         return [lat if lat is not None else first for lat in latents]
 
-    def render(self, video_path: Path, audio_path: Path, frames_out: Path, work_dir: Path
-               ) -> float:
-        """Write lip-synced frames as `frames_out/%08d.png`; return their fps."""
+    def render(self, video_path: Path, audio_path: Path, frames_out: Path, work_dir: Path,
+               on_progress: StageReport | None = None) -> float:
+        """Write lip-synced frames as `frames_out/%08d.png`; return their fps.
+
+        `on_progress(fraction, detail)` gets the share of this render done:
+        face landmarks 0.05..0.45, then generated frames 0.5..1.0."""
+        report = on_progress or (lambda _f, _d: None)
         import cv2
 
         self.load()
         m, torch = self._m, self._m["torch"]
+        # MuseTalk's preprocessing runs inside its checkout (working_dir), so a
+        # relative work dir (the default DUBBING_WORK_DIR) must be made absolute.
+        audio_path, frames_out, work_dir = (p.resolve() for p in (audio_path, frames_out, work_dir))
         frames_in = work_dir / "frames-in"
         media.extract_frames(video_path, frames_in, fps=LIPSYNC_FPS)
         img_list = sorted(str(p) for p in frames_in.glob("*.png"))
@@ -130,15 +160,23 @@ class MuseTalkLipSync:
                 feats, m["dev"], dtype, m["whisper"], librosa_len, fps=int(LIPSYNC_FPS),
                 audio_padding_length_left=2, audio_padding_length_right=2,
             )
-            with working_dir(MUSETALK_DIR):
-                coords, frames = m["pre"].get_landmark_and_bbox(img_list, 0)
+            report(0.05, None)
+            pre, original_tqdm = m["pre"], m["pre"].tqdm
+            pre.tqdm = _counted(report, [(0.05, 0.1, "reading frame"),
+                                          (0.1, 0.45, "face landmarks, frame")])
+            try:
+                with working_dir(MUSETALK_DIR):
+                    coords, frames = pre.get_landmark_and_bbox(img_list, 0)
+            finally:
+                pre.tqdm = original_tqdm
             placeholder = m["pre"].coord_placeholder
             latents = self._latents(coords, frames, placeholder)
             frames_c, coords_c = frames + frames[::-1], coords + coords[::-1]
             latents_c = latents + latents[::-1]
             gen = m["datagen"](whisper_chunks=chunks, vae_encode_latents=latents_c,
                                batch_size=BATCH_SIZE, delay_frame=0, device=m["dev"])
-            index = 0
+            report(0.5, None)
+            index, total = 0, len(chunks)
             for whisper_batch, latent_batch in gen:
                 audio_feat = m["pe"](whisper_batch)
                 pred = m["unet"].model(latent_batch.to(dtype=dtype), m["timesteps"],
@@ -147,6 +185,8 @@ class MuseTalkLipSync:
                     out = self._compose(frames_c, coords_c, placeholder, index, res)
                     cv2.imwrite(str(frames_out / f"{index:08d}.png"), out)
                     index += 1
+                report(0.5 + 0.5 * min(index, total) / max(total, 1),
+                       f"frame {min(index, total)}/{total}")
         if index == 0:
             raise RuntimeError("MuseTalk produced no frames")
         return LIPSYNC_FPS

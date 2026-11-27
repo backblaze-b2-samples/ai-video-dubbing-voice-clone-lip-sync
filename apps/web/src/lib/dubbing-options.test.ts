@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  withQueuedState,
+  displayStageStatus,
+  firstFailedStage,
   isActive,
   languageLabel,
   statusTone,
@@ -32,5 +35,61 @@ describe("dubbing options", () => {
     expect(statusTone("stale")).toBe("outline");
     expect(isActive("succeeded", "running")).toBe(true);
     expect(isActive("partial", "idle")).toBe(false);
+  });
+});
+
+const live = (stage: string | null, language: string | null, state = "running") => ({
+  state,
+  current_stage: stage,
+  current_language: language,
+});
+
+describe("displayStageStatus", () => {
+  it("shows the live current stage as running while the manifest still says pending", () => {
+    const row = { stage: "translate", language: "es", status: "pending" };
+    expect(displayStageStatus(row, live("translate", "es"))).toBe("running");
+  });
+
+  it("matches language-less stages", () => {
+    const row = { stage: "transcribe", language: null, status: "pending" };
+    expect(displayStageStatus(row, live("transcribe", null))).toBe("running");
+  });
+
+  it("leaves other rows, finished rows and idle jobs alone", () => {
+    expect(displayStageStatus({ stage: "voice", language: "es", status: "pending" },
+      live("translate", "es"))).toBe("pending");
+    expect(displayStageStatus({ stage: "translate", language: "fr", status: "pending" },
+      live("translate", "es"))).toBe("pending");
+    expect(displayStageStatus({ stage: "translate", language: "es", status: "done" },
+      live("translate", "es"))).toBe("done");
+    expect(displayStageStatus({ stage: "translate", language: "es", status: "pending" },
+      live("translate", "es", "idle"))).toBe("pending");
+  });
+});
+
+describe("firstFailedStage", () => {
+  it("returns the first failed stage, or undefined", () => {
+    const stages = [
+      { stage: "extract", status: "done" },
+      { stage: "voice", language: "es", status: "failed", error: "boom" },
+      { stage: "voice", language: "fr", status: "failed", error: "later" },
+    ];
+    expect(firstFailedStage(stages)?.error).toBe("boom");
+    expect(firstFailedStage([{ stage: "extract", status: "done" }])).toBeUndefined();
+  });
+});
+
+describe("withQueuedState", () => {
+  it("shows a settled job as queued the moment Run or Re-render is pressed", () => {
+    const view = {
+      manifest: { status: "partial", video_id: "demo" },
+      live: { state: "idle", progress: 1, stage_progress: 0.4, stage_detail: "frame 1/2" },
+    };
+    const queued = withQueuedState(view);
+    expect(queued.manifest.status).toBe("queued");
+    expect(queued.live.state).toBe("queued");
+    expect(queued.live.stage_detail).toBeNull();
+    expect(isActive(queued.manifest.status, queued.live.state)).toBe(true);
+    expect(view.manifest.status).toBe("partial");
   });
 });

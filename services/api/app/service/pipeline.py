@@ -25,7 +25,8 @@ from app.types import DubbingManifest, StageRecord
 logger = logging.getLogger(__name__)
 
 FAMILIES = ("extract", "transcribe", "translate", "voice", "lipsync")
-Progress = Callable[[str | None, str | None, float], None]
+# (stage, language, job fraction[, stage fraction, detail]); see JobQueue._progress
+Progress = Callable[..., None]
 
 
 class StopRequested(Exception):
@@ -81,6 +82,7 @@ class DubbingPipeline:
                     continue
                 if progress:
                     progress(family, lang, i / len(plan))
+                ctx.report = self._stage_reporter(progress, family, lang, i, len(plan))
                 ok = self._run_stage(m, ctx, family, lang)
                 if not ok and lang is None:
                     raise RuntimeError(find_record(m, family, None).error or f"{family} failed")
@@ -109,6 +111,16 @@ class DubbingPipeline:
         if progress:
             progress(None, None, 1.0)
         return m
+
+    @staticmethod
+    def _stage_reporter(progress: Progress | None, family: str, lang: str | None,
+                        index: int, total: int):
+        """What a stage calls with its own 0..1 progress; the job bar moves within it."""
+        def report(fraction: float, detail: str | None = None) -> None:
+            if progress:
+                f = min(max(fraction, 0.0), 1.0)
+                progress(family, lang, (index + f) / total, f, detail)
+        return report
 
     @staticmethod
     def _family_finished(plan, index: int, family: str) -> bool:

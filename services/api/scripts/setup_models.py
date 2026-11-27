@@ -3,6 +3,7 @@
     pnpm models:setup                 # everything
     pnpm models:setup -- --dry-run    # print the plan, download nothing
     pnpm models:setup -- --skip-lipsync
+    pnpm models:setup -- --translator m2m100-1.2b   # one translator only
 
 - MuseTalk is cloned from github.com/TMElyralab/MuseTalk at the pinned commit
   into services/api/.vendor/MuseTalk (gitignored). Its download_weights.sh is
@@ -40,6 +41,7 @@ from app.config.models import (  # noqa: E402
     REGISTRY,
     S3FD_SHA256_PREFIX,
     S3FD_WEIGHTS_URL,
+    TRANSLATORS,
     ModelSpec,
 )
 from app.repo import model_cache  # noqa: E402
@@ -138,12 +140,16 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="print the plan only")
     parser.add_argument("--skip-lipsync", action="store_true",
                         help="skip MuseTalk and its weights (audio-only dubs)")
+    parser.add_argument("--translator", choices=[*TRANSLATORS, "all"], default="all",
+                        help="download only this translator (default: both)")
     args = parser.parse_args()
     model_cache.check_hf_endpoint()
 
     # The MuseTalk checkout first: its weights are downloaded into it.
     for spec in sorted(REGISTRY, key=lambda s: s.id != "musetalk-code"):
         if args.skip_lipsync and spec.id in LIPSYNC_IDS:
+            continue
+        if spec.stage == "translate" and args.translator not in ("all", spec.id):
             continue
         if spec.id == "musetalk-code":
             clone_musetalk(spec, args.dry_run)

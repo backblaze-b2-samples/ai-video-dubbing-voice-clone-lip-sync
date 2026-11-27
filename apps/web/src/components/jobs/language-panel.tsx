@@ -63,7 +63,12 @@ export function LanguagePanel({ view, lang, busy }: { view: JobView; lang: strin
       </div>
 
       {variant ? (
-        <VariantPlayer objectKey={variant.key} lipSynced={variant.lip_synced} title={languageLabel(lang)} />
+        <VariantPlayer
+          objectKey={variant.key}
+          lipSynced={variant.lip_synced}
+          title={languageLabel(lang)}
+          primary={!busy && !stale}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">No variant yet for this language.</p>
       )}

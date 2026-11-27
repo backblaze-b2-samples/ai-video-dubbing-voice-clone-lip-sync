@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DUBBING_PREFERENCES_DEFAULTS,
   DUBBING_PREFERENCES_STORAGE_KEY,
+  initialTranslator,
   loadDubbingPreferences,
   saveDubbingPreferences,
+  serverDefaultTranslator,
 } from "./dubbing-preferences";
 
 function installStorage(): Record<string, string> {
@@ -69,5 +71,28 @@ describe("dubbing preferences", () => {
       },
     });
     expect(saveDubbingPreferences(DUBBING_PREFERENCES_DEFAULTS)).toBe(false);
+  });
+});
+
+describe("initialTranslator", () => {
+  it("follows the server's configured translator when none is saved", () => {
+    installStorage();
+    expect(initialTranslator("m2m100-1.2b")).toBe("m2m100-1.2b");
+    expect(initialTranslator("unknown")).toBe("madlad400-3b-mt");
+    expect(initialTranslator(undefined)).toBe("madlad400-3b-mt");
+  });
+
+  it("prefers a translator saved in Settings", () => {
+    const store = installStorage();
+    store[DUBBING_PREFERENCES_STORAGE_KEY] = JSON.stringify({ translator: "madlad400-3b-mt" });
+    expect(initialTranslator("m2m100-1.2b")).toBe("madlad400-3b-mt");
+  });
+});
+
+describe("serverDefaultTranslator", () => {
+  it("is the API's configured translator, else MADLAD", () => {
+    expect(serverDefaultTranslator("m2m100-1.2b")).toBe("m2m100-1.2b");
+    expect(serverDefaultTranslator(undefined)).toBe("madlad400-3b-mt");
+    expect(serverDefaultTranslator("nllb")).toBe("madlad400-3b-mt");
   });
 });

@@ -6,9 +6,9 @@ User journeys inside the application.
 ## Dub a Video
 
 - User opens `/jobs/new` (from the Jobs library or the sidebar). If no speaker has an active consent record, an alert links to `/speakers` first
-- Fills the video id (placeholder `demo-intro`), drops a source clip (hint: 10 to 60 s, one speaker facing the camera), picks a consented speaker from a selector, ticks target languages (pre-selected from Settings, Spanish and French by default), leaves the source language on Auto-detect, keeps MADLAD-400 3B or picks M2M100 for a GPU under 16 GB, and leaves lip sync on when CUDA is present (the switch is disabled with a note when `/models` reports no CUDA)
+- Fills the video id (placeholder `demo-intro`), drops a source clip (hint: 10 to 60 s, one speaker facing the camera), picks a consented speaker from a selector, ticks target languages (pre-selected from Settings, Spanish and French by default), leaves the source language on Auto-detect, keeps the translator tagged Default (the API's `TRANSLATOR`, the same default Settings shows until one is saved) or picks the other, and leaves lip sync on when CUDA or Apple MPS is present (the switch is disabled with a note when `/models` reports neither)
 - "Upload and dub" PUTs the clip straight to B2 with a progress bar, then `POST /jobs` verifies it and runs the consent gate; a refusal shows the `consent_required` / `consent_revoked` / `consent_mismatch` message as a toast and the job appears as refused
-- On success the browser lands on `/job?id=<video-id>`: a progress bar and "Running: Translate (Spanish)" style status poll every 2 s; the stage table fills in with model, pinned revision, license, size and checksum as each stage finishes
+- On success the browser lands on `/job?id=<video-id>`: a progress bar and "Running: Lip sync (Spanish) · frame 120/250 · 93%" style status poll every 2 s (long stages advance the bar within the stage); the stage table fills in with model, pinned revision, license, size and checksum as each stage finishes
 - Interrupted (API restart, `DUBBING_STOP_AFTER`)? "Run / Resume" queues it again and finished stages are skipped
 - Delete (confirm dialog) removes the source, stage outputs, variants and manifest; the speaker's consent record stays
 - See: [Dubbing Jobs](features/dubbing-jobs.md)
@@ -25,7 +25,7 @@ User journeys inside the application.
 
 - On `/job?id=`, the user opens a language tab: the variant player, then each segment's source text (read-only) beside an editable translation, pre-filled with what is saved in B2
 - Editing a segment enables "Save N edits"; saving writes the translation, marks that language's audio and variant stale, and badges the tab "Stale: re-render to update"
-- "Re-render Spanish" (enabled once there are no unsaved edits) deletes the stale variant and re-runs voice and lip sync for that language only; other languages keep their outputs untouched
+- "Re-render Spanish" (enabled once there are no unsaved edits) deletes the stale variant and re-runs voice and lip sync for that language only (the page flips to queued on click, like Run / Resume); once a job succeeds, the filled action is the variant's Play button and "Run again" is secondary; other languages keep their outputs untouched
 - See: [Translation Edit and Re-render](features/translation-edit-rerender.md)
 
 ## Review Variants

@@ -45,23 +45,28 @@ function isTtl(value: unknown): value is number {
   return TTL_OPTIONS.some((o) => o.seconds === value);
 }
 
+function readStored(): Record<string, unknown> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(DUBBING_PREFERENCES_STORAGE_KEY);
+    if (!raw) return null;
+    const stored: unknown = JSON.parse(raw);
+    return typeof stored === "object" && stored !== null
+      ? (stored as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Read stored preferences; any missing or invalid field falls back to its default. */
 export function loadDubbingPreferences(): DubbingPreferences {
   const defaults = {
     ...DUBBING_PREFERENCES_DEFAULTS,
     defaultLanguages: [...DUBBING_PREFERENCES_DEFAULTS.defaultLanguages],
   };
-  if (typeof window === "undefined") return defaults;
-  let stored: unknown;
-  try {
-    const raw = window.localStorage.getItem(DUBBING_PREFERENCES_STORAGE_KEY);
-    if (!raw) return defaults;
-    stored = JSON.parse(raw);
-  } catch {
-    return defaults;
-  }
-  if (typeof stored !== "object" || stored === null) return defaults;
-  const s = stored as Record<string, unknown>;
+  const s = readStored();
+  if (!s) return defaults;
   const languages = Array.isArray(s.defaultLanguages)
     ? s.defaultLanguages.filter(isLanguage)
     : [];
@@ -70,6 +75,23 @@ export function loadDubbingPreferences(): DubbingPreferences {
     translator: isTranslator(s.translator) ? s.translator : defaults.translator,
     reviewLinkTtl: isTtl(s.reviewLinkTtl) ? s.reviewLinkTtl : defaults.reviewLinkTtl,
   };
+}
+
+/** The default translator: the API's configured `TRANSLATOR`, else the app default. */
+export function serverDefaultTranslator(serverTranslator?: string | null): TranslatorId {
+  return isTranslator(serverTranslator) ? serverTranslator : DEFAULT_TRANSLATOR;
+}
+
+/**
+ * The translator the New job form and Settings start on: the one this browser saved in
+ * Settings, else the API's configured default (`TRANSLATOR`), else the app
+ * default. A server started with `TRANSLATOR=m2m100-1.2b` therefore pre-selects
+ * M2M100 until the user picks a translator in Settings.
+ */
+export function initialTranslator(serverTranslator?: string | null): TranslatorId {
+  const saved = readStored()?.translator;
+  if (isTranslator(saved)) return saved;
+  return serverDefaultTranslator(serverTranslator);
 }
 
 /** Persist; returns false when storage is unavailable so the UI can say so. */

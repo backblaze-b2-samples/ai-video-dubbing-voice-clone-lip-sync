@@ -70,8 +70,8 @@ class Settings(BaseSettings):
     dubbing_device: str = "auto"
     # Default translator: `madlad400-3b-mt` or `m2m100-1.2b` (smaller GPUs).
     translator: str = "madlad400-3b-mt"
-    # MuseTalk lip sync runs on CUDA. Without CUDA a lip-sync job muxes the
-    # dubbed audio onto the source video instead; `1` forces a slow CPU try.
+    # MuseTalk lip sync runs on CUDA or Apple MPS. Without either a lip-sync job
+    # muxes the dubbed audio onto the source video; `1` forces a slow CPU try.
     lipsync_allow_cpu: bool = False
     # Default and ceiling for presigned review links (S3 SigV4 caps at 7 days).
     review_link_ttl_seconds: int = 3600

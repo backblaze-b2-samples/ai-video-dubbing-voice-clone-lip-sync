@@ -131,7 +131,13 @@ class LiveStatus(ResponseModel):
     state: Literal["idle", "queued", "running"]
     current_stage: str | None = None
     current_language: str | None = None
-    progress: float = Field(description="0..1 share of the job's stages finished.")
+    progress: float = Field(description="0..1 share of the job's stages finished, including "
+                                        "the running stage's own share.")
+    stage_progress: float | None = Field(
+        default=None, description="0..1 share of the running stage done, for stages that "
+                                  "report it (voice per segment, lip sync per frame).")
+    stage_detail: str | None = Field(
+        default=None, description="What the running stage is on, e.g. `frame 120/250`.")
     error: str | None = None
 
 

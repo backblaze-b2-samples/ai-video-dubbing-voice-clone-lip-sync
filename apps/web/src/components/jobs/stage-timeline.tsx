@@ -1,6 +1,7 @@
 "use client";
 
-import type { StageRecord } from "@ai-video-dubbing-voice-clone-lip-sync/shared";
+import type { LiveStatus, StageRecord } from "@ai-video-dubbing-voice-clone-lip-sync/shared";
+import { Loader2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,11 +12,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { languageLabel, STAGE_LABELS, statusTone } from "@/lib/dubbing-options";
+import {
+  displayStageStatus,
+  languageLabel,
+  STAGE_LABELS,
+  statusTone,
+} from "@/lib/dubbing-options";
 import { humanizeBytes } from "@/lib/utils";
 
 /** The manifest's stage records: output, checksum, model, revision, license. */
-export function StageTimeline({ stages }: { stages: StageRecord[] }) {
+export function StageTimeline({ stages, live }: { stages: StageRecord[]; live?: LiveStatus }) {
   return (
     <Table>
       <TableHeader>
@@ -29,8 +35,13 @@ export function StageTimeline({ stages }: { stages: StageRecord[] }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {stages.map((s) => (
-          <TableRow key={`${s.stage}-${s.language ?? "all"}`}>
+        {stages.map((s) => {
+          const status = displayStageStatus(s, live);
+          return (
+          <TableRow
+            key={`${s.stage}-${s.language ?? "all"}`}
+            aria-current={status === "running" ? "step" : undefined}
+          >
             <TableCell className="text-sm">
               {STAGE_LABELS[s.stage] ?? s.stage}
               {s.language && (
@@ -39,9 +50,18 @@ export function StageTimeline({ stages }: { stages: StageRecord[] }) {
               {s.error && <p className="mt-1 max-w-md text-xs text-destructive">{s.error}</p>}
             </TableCell>
             <TableCell>
-              <Badge variant={statusTone(s.status)} className="capitalize">
-                {s.status}
+              <Badge variant={statusTone(status)} className="capitalize">
+                {status === "running" && (
+                  <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                )}
+                {status}
               </Badge>
+              {status === "running" && typeof live?.stage_progress === "number" && (
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  {Math.round(live.stage_progress * 100)}%
+                  {live.stage_detail ? ` · ${live.stage_detail}` : ""}
+                </p>
+              )}
             </TableCell>
             <TableCell className="text-xs">
               {s.model ?? "—"}
@@ -67,7 +87,8 @@ export function StageTimeline({ stages }: { stages: StageRecord[] }) {
               {typeof s.seconds === "number" ? s.seconds.toFixed(1) : "—"}
             </TableCell>
           </TableRow>
-        ))}
+          );
+        })}
       </TableBody>
     </Table>
   );

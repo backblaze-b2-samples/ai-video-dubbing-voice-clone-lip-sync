@@ -146,9 +146,12 @@ class FakeLipSync(_Fake):
     def __init__(self):
         super().__init__("musetalk-1.5")
 
-    def render(self, video, audio, frames_out, work_dir):
+    def render(self, video, audio, frames_out, work_dir, on_progress=None):
         self._load()
         media.extract_frames(video, frames_out, fps=10)
+        if on_progress:
+            on_progress(0.5, "frame 1/2")
+            on_progress(1.0, "frame 2/2")
         return 10.0
 
 

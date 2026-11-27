@@ -60,3 +60,16 @@ Known tech debt items. Agents update this when they discover or create tech debt
 | Custom `FileNotFoundError` shadowed the built-in | Renamed to `FileNotFoundServiceError` |
 | Dropzone accepted any file type client-side | `accept` allow-list mirroring backend `ALLOWED_TYPES` (tested for drift) |
 | No test harness for feature specs | pytest suite across upload, files, activity, errors, validation, rate limit, pagination |
+
+## 2026-11-26 — verify
+- /job — re-render shows "Queued · 100%" with a full bar for ~5 s before "Running · 0%" → queued state reads as finished; reset the bar and show the re-render toast on click (.local/verify/r2/B/19-rerender-immediate.png)
+- /variants — lip-synced variant cards show "Audio-only dub" and a disabled "Review links" until each card's manifest loads (~3-7 s) → loading state reads as a wrong answer; render a neutral placeholder until loaded (.local/verify/r2/C/52-variants-badge-early.png)
+- /speakers — after "Add speaker" only a toast and the new row appear → offer a "New job" next step (.local/verify/r2/A/09-speaker-added.png)
+- / (empty jobs) — empty state says "pick a consented speaker" but links only to New job → add a link to Speakers (.local/verify/r2/A/01-home-empty.png)
+- /job?id=unknown — "not_found: job ... not found" with a Retry button only → hide the raw code, link back to Jobs instead of Retry (.local/verify/r2/A/05-job-unknown.png)
+- /job with no id — "No job selected. Open a job from the Jobs library." with no link → link to the Jobs library (.local/verify/r2/A/06-job-no-id.png)
+- /jobs/new with no speaker — prerequisite alert uses the destructive (red) style → use a neutral/info alert for a normal first-run step (.local/verify/r2/A/02-newjob-no-speaker.png)
+- / (jobs library) — header reads "0 jobs" beside loading skeletons while /jobs loads (~3 s) → hide or skeleton the counter while loading (.local/verify/r2/B/15-library-end.png)
+- /job during lip sync — bar moves 83%→89% over ~4 min in the face-landmarks phase while the frame counter climbs → rebalance the landmark phase's share of the stage fraction (.local/verify/r2/B/11a-job-longwait.png)
+- /jobs/new submit — upload hits 100% at ~2 s but the redirect comes at ~7 s with "100% Uploading…" still shown → show "Creating job…" after upload (.local/verify/r2/B/05-newjob-submitting.png)
+- /variants empty — "No variants yet" has no link to New job or Jobs (.local/verify/A/14-variants-empty.png)
