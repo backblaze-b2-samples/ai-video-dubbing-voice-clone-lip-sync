@@ -129,7 +129,7 @@ expected.
 ### Run the models
 
 **On a GPU host (the intended setup).** Follow
-[infra/gpu-vm/README.md](infra/gpu-vm/README.md): a Vultr A40 runbook with the
+[infra/gpu-vm/README.md](infra/gpu-vm/README.md): an NVIDIA A40 48 GB runbook with the
 driver check, a Python 3.11 `uv` venv, `requirements-model.txt`,
 `pnpm models:setup`, the VRAM preflight and an SSH tunnel to the web UI.
 
@@ -294,7 +294,7 @@ license does not cover ffmpeg.
 
 ## GPU validation
 
-To be filled from a GPU run on the reference host (Vultr A40, 48 GB) with
+To be filled from a GPU run on the reference hardware (a single NVIDIA A40 48 GB) with
 `pnpm gpu:preflight` and the live test ([infra/gpu-vm/README.md](infra/gpu-vm/README.md)).
 
 **Per-stage time and peak VRAM** (10 to 20 s clip, `es`)

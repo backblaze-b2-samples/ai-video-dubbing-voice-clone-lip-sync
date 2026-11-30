@@ -78,7 +78,7 @@ services/api/
 ## Deployment
 
 - **Local dev**: `pnpm dev` runs web (`localhost:3000`) and API (`localhost:8000`). The default venv has no model libraries: the UI, uploads, consent records and the bucket explorer work, and a job stops at its first model stage with an install hint.
-- **GPU host**: the API, with `requirements-model.txt` installed in a Python 3.11 venv, runs on a CUDA VM (reference: Vultr A40). The web app runs locally and reaches it through an SSH tunnel. Runbook: [infra/gpu-vm/README.md](infra/gpu-vm/README.md).
+- **GPU host**: the API, with `requirements-model.txt` installed in a Python 3.11 venv, runs on a CUDA VM (reference hardware: a single NVIDIA A40 48 GB). The web app runs locally and reaches it through an SSH tunnel. Runbook: [infra/gpu-vm/README.md](infra/gpu-vm/README.md).
 - No serverless target: the API loads PyTorch models in-process. `deployment_targets` in `docs/exec-plans/sample.json` is empty.
 
 External provisioning and deployment remain explicit user-approved actions.

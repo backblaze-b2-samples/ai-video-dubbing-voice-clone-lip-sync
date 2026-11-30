@@ -44,7 +44,7 @@ Every revision below is a full 40-hex commit SHA. The builder resolves each one 
 
 ### 24 GB GPU confirmation (voice and lip sync on one GPU)
 
-Stages load one model family at a time and release it (`del`, `gc.collect()`, `torch.cuda.empty_cache()`) before the next stage, so peak memory is the largest single stage, not the sum. `services/api/scripts/gpu_preflight.py` runs the voice and lip-sync stages on a short clip (the self-test clip, 10 to 20 s) on the GPU host, records `torch.cuda.max_memory_allocated()` per stage, and exits non-zero if any stage peaks above 24 GiB. Its output table (stage, peak GiB, seconds) goes into the README "GPU validation" section. Reference host: a Vultr NVIDIA A40 (48 GB).
+Stages load one model family at a time and release it (`del`, `gc.collect()`, `torch.cuda.empty_cache()`) before the next stage, so peak memory is the largest single stage, not the sum. `services/api/scripts/gpu_preflight.py` runs the voice and lip-sync stages on a short clip (the self-test clip, 10 to 20 s) on the GPU host, records `torch.cuda.max_memory_allocated()` per stage, and exits non-zero if any stage peaks above 24 GiB. Its output table (stage, peak GiB, seconds) goes into the README "GPU validation" section. Reference hardware: a single NVIDIA A40 48 GB on a GPU cloud of your choice.
 
 ## 2. Architecture delta from vibe-coding-starter-kit
 
@@ -62,7 +62,7 @@ Stages load one model family at a time and release it (`del`, `gc.collect()`, `t
 | | | `services/api/scripts/setup_models.py` (section 1), `scripts/gpu_preflight.py` |
 | | | `live_tests/test_dubbing_e2e.py` (section 4) |
 | | | Web: Jobs library `/`, New job `/jobs/new`, Job detail `/job?id=`, Speakers `/speakers` (consent records), Variants explorer `/variants` |
-| | | `infra/gpu-vm/README.md`: Vultr A40 runbook (driver check, `uv` venv, `apt install ffmpeg`, `setup_models.py`, `HF_HOME` on local disk, SSH tunnel to the web UI) |
+| | | `infra/gpu-vm/README.md`: NVIDIA A40 48 GB runbook (driver check, `uv` venv, `apt install ffmpeg`, `setup_models.py`, `HF_HOME` on local disk, SSH tunnel to the web UI) |
 
 Notes:
 - **Bucket explorer tension.** Deleting a managed object from the explorer (anything under `dubbing/`) would leave a manifest pointing at a missing output or a job without its consent record. The explorer stays; `DELETE /files/{key}` and `DELETE /files-by-key` return `409` for keys under `dubbing/` with a message pointing to the Jobs or Speakers page. Browse, preview and download are unchanged.

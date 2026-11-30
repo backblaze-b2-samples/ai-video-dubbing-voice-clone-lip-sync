@@ -1,9 +1,8 @@
 <!-- last_verified: 2026-11-26 -->
-# GPU host runbook (Vultr A40 reference)
+# GPU host runbook (NVIDIA A40 48 GB reference)
 
 The API runs the models in-process, so it needs a GPU host. The web UI can stay
-on your laptop and reach the API through an SSH tunnel. Reference host: a Vultr
-Cloud GPU with an NVIDIA A40 (48 GB), Ubuntu 22.04. Any CUDA 11.8 capable NVIDIA
+on your laptop and reach the API through an SSH tunnel. Reference hardware: a single NVIDIA A40 48 GB on a GPU cloud of your choice, running Ubuntu 22.04. Any CUDA 11.8 capable NVIDIA
 GPU with 24 GB works; the preflight below proves it.
 
 Provisioning, paying for and destroying the VM is your call; nothing in this
