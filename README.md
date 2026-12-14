@@ -23,8 +23,41 @@ app's own features instead of rebuilding the same shell. Storage is
 - Agent-optimized docs — your AI coding agent can read the repo and start contributing immediately
 <!-- gen:end readme-header -->
 
-<!-- gen:begin readme-screenshots -->
+## Results
 
+One 10-second clip, dubbed by this app on a single NVIDIA A40 48 GB with TBDub V1.1 Student lip sync. The speaker is an AI-generated fictional person, not a real one; every variant carries the AI-dubbed label. Click a frame to play the video.
+
+<table>
+  <tr>
+    <th>Original (Spanish)</th>
+    <th>Dubbed to French</th>
+    <th>Dubbed to English</th>
+  </tr>
+  <tr>
+    <td><a href="docs/media/original-es.mp4"><img src="docs/media/original-es.jpg" alt="Original Spanish clip of an AI-generated fictional speaker" width="240"></a></td>
+    <td><a href="docs/media/dubbed-fr.mp4"><img src="docs/media/dubbed-fr.jpg" alt="The same clip dubbed to French with the cloned voice and lip sync" width="240"></a></td>
+    <td><a href="docs/media/dubbed-en.mp4"><img src="docs/media/dubbed-en.jpg" alt="The same clip dubbed to English with the cloned voice and lip sync" width="240"></a></td>
+  </tr>
+</table>
+
+<!-- gen:begin readme-screenshots -->
+## What it looks like
+
+**Jobs**: every dubbing job with its speaker, target languages, stage progress and status.
+
+![Jobs library listing two dubbing jobs with their languages and status](docs/images/jobs-library.png)
+
+**New job**: upload the source straight to B2, pick a consented speaker, the target languages, the translation model and the lip-sync model.
+
+![New dubbing job form with source upload, speaker, languages, translation model and lip-sync model](docs/images/new-job.png)
+
+**Job detail**: per-language players, an editable translation per segment, and every stage with its model, pinned revision, license, checksum and timing.
+
+![Dubbing job detail with per-language transcript and translation editor and the stage table](docs/images/job-detail.png)
+
+**Variants**: every AI-dubbed, lip-synced variant grouped by video, with presigned review links.
+
+![Variants page grouping AI-dubbed language variants by video](docs/images/variants.png)
 <!-- gen:end readme-screenshots -->
 
 ## Why this sample
