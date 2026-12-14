@@ -35,6 +35,10 @@ models is gated, so `HF_TOKEN` is optional.
 | voice | `bert-multilingual` | text-frontend | [huggingface.co/google-bert/bert-base-multilingual-uncased](https://huggingface.co/google-bert/bert-base-multilingual-uncased) | `7cbf9a625e29989f6b9c6c2fa68234c304f7e38f` | apache-2.0 |
 | voice | `bert-ja` | text-frontend | [huggingface.co/tohoku-nlp/bert-base-japanese-v3](https://huggingface.co/tohoku-nlp/bert-base-japanese-v3) | `65243d6e5629b969c77309f217bd7b1a79d43c7e` | apache-2.0 |
 | voice | `bert-ko` | text-frontend | [huggingface.co/kykim/bert-kor-base](https://huggingface.co/kykim/bert-kor-base) | `1779cc0982ada0216dd6de0dd4e86fb78201926d` | apache-2.0 |
+| lipsync | `tbdub-v1.1-student` | model | [TBDub Student](https://huggingface.co/TaoLiveAIGC/TBDub/tree/b1ac43698859d35bca475301834be9d6133472e2) | `b1ac43698859d35bca475301834be9d6133472e2` | apache-2.0 |
+| lipsync | `tbdub-code` | code | [TBDub inference code](https://github.com/TaoLiveAIGC/TBDub/tree/19e18e4ba8e2a19e6716cb38110ee2de1dae9bb3) | `19e18e4ba8e2a19e6716cb38110ee2de1dae9bb3` | apache-2.0 |
+| lipsync | `tbdub-wan-vae` | model | [Wan2.2 VAE weights](https://huggingface.co/KlingTeam/X-Dub/tree/c84e9612b7c1160f06ea609882e12efd83cacbbe) | `c84e9612b7c1160f06ea609882e12efd83cacbbe` | apache-2.0 |
+| lipsync | `tbdub-hubert-large` | model | [HuBERT large](https://huggingface.co/facebook/hubert-large-ll60k/tree/ff022d095678a2995f3c49bab18a96a9e553f782) | `ff022d095678a2995f3c49bab18a96a9e553f782` | apache-2.0 |
 | lipsync | `musetalk-1.5` | model | [huggingface.co/TMElyralab/MuseTalk](https://huggingface.co/TMElyralab/MuseTalk) | `c9ac4cdcedcae22c186fbbf67261961e246c4760` | mit |
 | lipsync | `musetalk-code` | code | [github.com/TMElyralab/MuseTalk](https://github.com/TMElyralab/MuseTalk) | `2536eaf06b85f775d8e04b7fd81bf6699155a58d` | mit |
 | lipsync | `sd-vae-ft-mse` | model | [huggingface.co/stabilityai/sd-vae-ft-mse](https://huggingface.co/stabilityai/sd-vae-ft-mse) | `31f26fdeee1355a5c34592e401dd41e45d25a493` | mit |
@@ -73,7 +77,16 @@ of MediaPipe's jaw and mouth landmarks, feathered with a Gaussian blur
 (`services/api/app/repo/face_mask_mediapipe.py`). `face_landmarker.task` is
 pinned by SHA-256.
 
-**MuseTalk code.** MuseTalk is not a pip package: `setup_models.py` clones it at
+**TBDub V1.1 Student.** The default for new jobs uses the Student DiT,
+fixed prompt embedding, runtime config, Wan2.2 VAE, HuBERT large, and the
+same SHA-256-pinned MediaPipe Face Landmarker as MuseTalk. The MediaPipe
+wheel supplies the BlazeFace detector. The setup command stages the pinned
+files in `services/api/.vendor/TBDub/checkpoints/` and uses roughly 15.3 GB
+for weights. Verify large files with `sha256sum` against the pinned Hub
+tree's LFS object IDs. The Student checksum is also in the pinned config.
+[GPU host runbook](../infra/gpu-vm/README.md)
+
+**MuseTalk fallback.** MuseTalk is not a pip package: `setup_models.py` clones it at
 the pinned commit into `services/api/.vendor/MuseTalk/` (gitignored). Its
 `download_weights.sh` is never run (it points at a third-party mirror); every
 weight comes from huggingface.co at its pinned revision. MuseTalk's bundled test

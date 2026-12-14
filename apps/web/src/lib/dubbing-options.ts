@@ -1,3 +1,5 @@
+import type { LipSyncModelInfo } from "@ai-video-dubbing-voice-clone-lip-sync/shared";
+
 /**
  * Finite option sets for the dubbing forms. The API is the authority (it
  * rejects anything else); these lists give the UI selectors and labels.
@@ -59,9 +61,44 @@ export function ttlLabel(seconds: number): string {
   return TTL_OPTIONS.find((o) => o.seconds === seconds)?.label ?? `${seconds} s`;
 }
 
-/** Shown next to the lip sync switch: what MuseTalk 1.5 can and cannot deliver. */
+/** Shown only when MuseTalk is selected and lip sync is on. */
 export const LIPSYNC_QUALITY_NOTE =
   "Lip sync quality with this model is limited: MuseTalk 1.5 regenerates the mouth area at 256x256, so it looks visibly softer than the rest of the frame.";
+
+export const LIP_SYNC_MODEL_IDS = ["tbdub-v1.1-student", "musetalk-1.5"] as const;
+export type LipSyncModelId = (typeof LIP_SYNC_MODEL_IDS)[number];
+export const [DEFAULT_LIP_SYNC_MODEL, MUSETALK_MODEL] = LIP_SYNC_MODEL_IDS;
+
+export const LIP_SYNC_OPTIONS = [
+  { value: DEFAULT_LIP_SYNC_MODEL, label: "TBDub V1.1 Student", hint: "Requires Linux and CUDA 12.8." },
+  { value: MUSETALK_MODEL, label: "MuseTalk 1.5", hint: "Runs on CUDA or Apple MPS." },
+] as const;
+
+export function lipSyncSelection(
+  availability: readonly LipSyncModelInfo[],
+  preferred: LipSyncModelId,
+  lipSync: boolean,
+) {
+  const options = LIP_SYNC_OPTIONS.map((option) => {
+    const status = availability.find((entry) => entry.id === option.value);
+    return {
+      ...option,
+      disabled: !status?.available,
+      hint: status?.reason ?? option.hint,
+    };
+  });
+  const available = options.filter((option) => !option.disabled);
+  const model = available.find((option) => option.value === preferred)?.value ??
+    available[0]?.value ?? preferred;
+  const enabled = lipSync && available.length > 0;
+  return {
+    options,
+    model,
+    enabled,
+    available: available.length > 0,
+    qualityNote: enabled && model === MUSETALK_MODEL ? LIPSYNC_QUALITY_NOTE : null,
+  };
+}
 
 export const STAGE_LABELS: Record<string, string> = {
   extract: "Extract audio",

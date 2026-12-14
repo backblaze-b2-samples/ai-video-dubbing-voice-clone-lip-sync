@@ -7,6 +7,7 @@ const valid: SettingsValues = {
   theme: "dark",
   defaultLanguages: ["es", "fr"],
   translator: "m2m100-1.2b",
+  lipSyncModel: "musetalk-1.5",
   reviewLinkTtl: "3600",
 };
 
@@ -35,6 +36,7 @@ describe("settingsSchema", () => {
   it("rejects values outside the option sets", () => {
     expect(settingsSchema.safeParse({ ...valid, theme: "sepia" }).success).toBe(false);
     expect(settingsSchema.safeParse({ ...valid, translator: "nllb" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ ...valid, lipSyncModel: "unknown" }).success).toBe(false);
     expect(settingsSchema.safeParse({ ...valid, defaultLanguages: ["de"] }).success).toBe(false);
   });
 });

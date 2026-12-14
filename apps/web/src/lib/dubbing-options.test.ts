@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   withQueuedState,
+  DEFAULT_LIP_SYNC_MODEL,
   displayStageStatus,
+  lipSyncSelection,
   firstFailedStage,
   isActive,
   languageLabel,
@@ -16,6 +18,45 @@ import {
   TTL_OPTIONS,
   ttlLabel,
 } from "./dubbing-options";
+
+describe("lip sync selection", () => {
+  const tbdub = { id: "tbdub-v1.1-student", available: true, reason: null } as const;
+  const muse = { id: "musetalk-1.5", available: true, reason: null } as const;
+
+  it("defaults new jobs to TBDub when ready", () => {
+    const choice = lipSyncSelection([tbdub, muse], DEFAULT_LIP_SYNC_MODEL, true);
+    expect(choice.model).toBe("tbdub-v1.1-student");
+    expect(choice.enabled).toBe(true);
+    expect(choice.qualityNote).toBeNull();
+  });
+
+  it("disables unavailable TBDub and selects MuseTalk with its quality warning", () => {
+    const choice = lipSyncSelection(
+      [{ ...tbdub, available: false, reason: "Install the runtime." }, muse],
+      DEFAULT_LIP_SYNC_MODEL,
+      true,
+    );
+    expect(choice.model).toBe("musetalk-1.5");
+    expect(choice.enabled).toBe(true);
+    expect(choice.options[0]).toMatchObject({
+      value: "tbdub-v1.1-student", disabled: true, hint: "Install the runtime.",
+    });
+    expect(choice.qualityNote).toBe(LIPSYNC_QUALITY_NOTE);
+  });
+
+  it("preserves an available preference and hides the warning when off", () => {
+    const choice = lipSyncSelection([tbdub, muse], "musetalk-1.5", false);
+    expect(choice.model).toBe("musetalk-1.5");
+    expect(choice.enabled).toBe(false);
+    expect(choice.qualityNote).toBeNull();
+  });
+
+  it("disables lip sync when no model is ready", () => {
+    const choice = lipSyncSelection([], DEFAULT_LIP_SYNC_MODEL, true);
+    expect(choice.enabled).toBe(false);
+    expect(choice.options.every((option) => option.disabled)).toBe(true);
+  });
+});
 
 describe("dubbing options", () => {
   it("matches the API's language matrix", () => {

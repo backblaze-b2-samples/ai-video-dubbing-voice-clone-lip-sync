@@ -56,6 +56,7 @@ class JobService:
                               size_bytes=head.size),
             speaker_id=req.speaker_id, consent=_NO_CONSENT, source_lang=req.source_lang or None,
             target_languages=langs, translator=translator, lip_sync=req.lip_sync,
+            lip_sync_model=req.lip_sync_model,
             stages=initial_stages(langs), created_at=now, updated_at=now,
         )
         try:

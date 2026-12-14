@@ -7,11 +7,14 @@
 
 import { APP_SLUG } from "@/lib/app-config";
 import {
+  DEFAULT_LIP_SYNC_MODEL,
   DEFAULT_TRANSLATOR,
+  LIP_SYNC_OPTIONS,
   DEFAULT_TTL_SECONDS,
   TARGET_LANGUAGES,
   TRANSLATOR_OPTIONS,
   TTL_OPTIONS,
+  type LipSyncModelId,
   type TargetLanguage,
   type TranslatorId,
 } from "@/lib/dubbing-options";
@@ -19,12 +22,14 @@ import {
 export interface DubbingPreferences {
   defaultLanguages: TargetLanguage[];
   translator: TranslatorId;
+  lipSyncModel: LipSyncModelId;
   reviewLinkTtl: number;
 }
 
 export const DUBBING_PREFERENCES_DEFAULTS: DubbingPreferences = {
   defaultLanguages: ["es", "fr"],
   translator: DEFAULT_TRANSLATOR,
+  lipSyncModel: DEFAULT_LIP_SYNC_MODEL,
   reviewLinkTtl: DEFAULT_TTL_SECONDS,
 };
 
@@ -73,6 +78,8 @@ export function loadDubbingPreferences(): DubbingPreferences {
   return {
     defaultLanguages: languages.length > 0 ? languages : defaults.defaultLanguages,
     translator: isTranslator(s.translator) ? s.translator : defaults.translator,
+    lipSyncModel: LIP_SYNC_OPTIONS.find((option) => option.value === s.lipSyncModel)?.value ??
+      defaults.lipSyncModel,
     reviewLinkTtl: isTtl(s.reviewLinkTtl) ? s.reviewLinkTtl : defaults.reviewLinkTtl,
   };
 }

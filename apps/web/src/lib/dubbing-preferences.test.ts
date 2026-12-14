@@ -33,6 +33,7 @@ describe("dubbing preferences", () => {
     expect(DUBBING_PREFERENCES_DEFAULTS).toEqual({
       defaultLanguages: ["es", "fr"],
       translator: "madlad400-3b-mt",
+      lipSyncModel: "tbdub-v1.1-student",
       reviewLinkTtl: 3600,
     });
   });
@@ -42,6 +43,7 @@ describe("dubbing preferences", () => {
     const values = {
       defaultLanguages: ["ja" as const],
       translator: "m2m100-1.2b" as const,
+      lipSyncModel: "musetalk-1.5" as const,
       reviewLinkTtl: 86_400,
     };
     expect(saveDubbingPreferences(values)).toBe(true);
@@ -53,6 +55,7 @@ describe("dubbing preferences", () => {
     store[DUBBING_PREFERENCES_STORAGE_KEY] = JSON.stringify({
       defaultLanguages: ["xx"],
       translator: "nllb",
+      lipSyncModel: "unknown",
       reviewLinkTtl: 12,
     });
     expect(loadDubbingPreferences()).toEqual(DUBBING_PREFERENCES_DEFAULTS);

@@ -19,6 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { LipSyncModelOptions } from "@/components/jobs/lip-sync-model-options";
 import { TranslatorOptions } from "@/components/jobs/translator-options";
 import {
   Select,
@@ -52,6 +53,7 @@ function toForm(theme: SettingsValues["theme"], serverTranslator?: string): Sett
     defaultLanguages: prefs.defaultLanguages,
     // Nothing saved yet: the API's configured TRANSLATOR, same as the New job form.
     translator: initialTranslator(serverTranslator),
+    lipSyncModel: prefs.lipSyncModel,
     reviewLinkTtl: String(prefs.reviewLinkTtl),
   };
 }
@@ -60,12 +62,13 @@ const defaultValues: SettingsValues = {
   theme: DEFAULT_THEME,
   defaultLanguages: DUBBING_PREFERENCES_DEFAULTS.defaultLanguages,
   translator: DUBBING_PREFERENCES_DEFAULTS.translator,
+  lipSyncModel: DUBBING_PREFERENCES_DEFAULTS.lipSyncModel,
   reviewLinkTtl: String(DUBBING_PREFERENCES_DEFAULTS.reviewLinkTtl),
 };
 
 /**
  * Theme is owned by next-themes; the dubbing defaults (target languages,
- * translator, review-link lifetime) are saved in this browser and pre-fill
+ * translation model, lip-sync model, review-link lifetime) are saved in this browser and pre-fill
  * the New job form and the Review links dialog. Opens pre-filled.
  */
 export function SettingsForm() {
@@ -94,6 +97,7 @@ export function SettingsForm() {
     const stored = saveDubbingPreferences({
       defaultLanguages: values.defaultLanguages,
       translator: values.translator,
+      lipSyncModel: values.lipSyncModel,
       reviewLinkTtl: Number(values.reviewLinkTtl),
     });
     setSubmitting(false);
@@ -146,6 +150,17 @@ export function SettingsForm() {
                 <FormDescription>
                   {TRANSLATION_MODEL_DESCRIPTION} Default is the API&apos;s configured model (<code>TRANSLATOR</code>).
                 </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )} />
+
+            <FormField control={form.control} name="lipSyncModel" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Default lip-sync model</FormLabel>
+                <FormControl>
+                  <LipSyncModelOptions value={field.value} onValueChange={field.onChange} />
+                </FormControl>
+                <FormDescription>New jobs use an available model if this choice is unavailable.</FormDescription>
                 <FormMessage />
               </FormItem>
             )} />

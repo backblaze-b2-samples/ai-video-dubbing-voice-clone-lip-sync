@@ -82,7 +82,10 @@ overwrites a manifest the worker is updating.
 ### Re-render isolation
 
 - Editing one language's translation marks only that language's `voice` and
-  `lipsync` records `stale`.
+  `lipsync` records `stale`. Resume and re-render keep the lip-sync model
+  recorded in the manifest. A TBDub runtime or inference failure is recorded
+  on that language's stage. The worker terminates the child process group if
+  inference exceeds its 30-minute deadline.
 - Re-rendering deletes that language's stale variant, then runs the pipeline for
   that language only; shared stages and the edited translation are skipped by
   the resume rule, and no other language's record or object is touched (asserted

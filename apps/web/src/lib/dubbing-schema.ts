@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  LIP_SYNC_MODEL_IDS,
   TARGET_LANGUAGES,
   TRANSLATOR_OPTIONS,
   type TranslatorId,
@@ -33,6 +34,7 @@ export const newJobSchema = z.object({
     TRANSLATOR_OPTIONS.map((o) => o.value) as [TranslatorId, ...TranslatorId[]],
   ),
   lipSync: z.boolean(),
+  lipSyncModel: z.enum(LIP_SYNC_MODEL_IDS),
 });
 export type NewJobValues = z.infer<typeof newJobSchema>;
 

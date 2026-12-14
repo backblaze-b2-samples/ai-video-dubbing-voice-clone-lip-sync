@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -32,15 +32,18 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Dropzone } from "@/components/upload/dropzone";
 import { UploadProgress } from "@/components/upload/upload-progress";
+import { LipSyncModelOptions } from "./lip-sync-model-options";
 import { TranslatorOptions } from "./translator-options";
 import { useDirectUpload } from "@/components/upload/use-direct-upload";
 import { ApiError, uploadSource } from "@/lib/api-client";
 import {
-  LIPSYNC_QUALITY_NOTE,
+  DEFAULT_LIP_SYNC_MODEL,
+  MUSETALK_MODEL,
   TARGET_LANGUAGES,
   TRANSLATION_MODEL_DESCRIPTION,
   TRANSLATION_MODEL_LABEL,
   languageLabel,
+  lipSyncSelection,
 } from "@/lib/dubbing-options";
 import {
   initialTranslator,
@@ -58,11 +61,12 @@ const defaults: NewJobValues = {
   sourceLang: "auto",
   translator: "madlad400-3b-mt",
   lipSync: true,
+  lipSyncModel: DEFAULT_LIP_SYNC_MODEL,
 };
 
 export function NewJobForm() {
   const router = useRouter();
-  const { data: models } = useModels();
+  const { data: models, isPending: modelsPending } = useModels();
   const { data: speakers = [], isLoading: speakersLoading } = useSpeakers();
   const consented = speakers.filter((s) => !s.revoked);
   const createJob = useCreateJob();
@@ -70,16 +74,22 @@ export function NewJobForm() {
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const form = useForm<NewJobValues>({ resolver: zodResolver(newJobSchema), defaultValues: defaults });
-  const lipsyncAvailable = models?.lipsync_available ?? false;
+  const availability = models?.lip_sync_models ??
+    (models?.lipsync_available ? [{ id: MUSETALK_MODEL, available: true, reason: null }] : []);
+  const [preferredModel, lipSyncOn] = useWatch({
+    control: form.control,
+    name: ["lipSyncModel", "lipSync"],
+  });
+  const lipSync = lipSyncSelection(availability, preferredModel, lipSyncOn);
 
-  // Saved preferences and lip-sync availability arrive after mount.
+  // Browser preferences are available after mount.
   useEffect(() => {
     const prefs = loadDubbingPreferences();
     form.setValue("targetLanguages", prefs.defaultLanguages);
+    form.setValue("lipSyncModel", prefs.lipSyncModel);
   }, [form]);
   useEffect(() => {
     form.setValue("translator", initialTranslator(models?.translator));
-    if (models) form.setValue("lipSync", models.lipsync_available);
   }, [form, models]);
 
   const busy = upload.phase === "uploading" || createJob.isPending;
@@ -92,6 +102,7 @@ export function NewJobForm() {
       return;
     }
     try {
+      const selection = lipSyncSelection(availability, values.lipSyncModel, values.lipSync);
       const sourceKey = await upload.start((p) => uploadSource(values.videoId, file, p));
       const view = await createJob.mutateAsync({
         video_id: values.videoId,
@@ -100,7 +111,8 @@ export function NewJobForm() {
         target_languages: values.targetLanguages,
         source_lang: values.sourceLang === "auto" ? null : values.sourceLang,
         translator: values.translator,
-        lip_sync: values.lipSync,
+        lip_sync: selection.enabled,
+        lip_sync_model: selection.model,
       });
       toast.success(`Job ${view.manifest.video_id} queued`);
       router.push(`/job?id=${encodeURIComponent(view.manifest.video_id)}`);
@@ -260,17 +272,28 @@ export function NewJobForm() {
             <FormField control={form.control} name="lipSync" render={({ field }) => (
               <FormItem className="flex flex-row items-center justify-between rounded-md border border-border p-3">
                 <div className="space-y-0.5">
-                  <FormLabel>Lip sync (MuseTalk 1.5)</FormLabel>
+                  <FormLabel>Lip sync</FormLabel>
                   <FormDescription>
-                    {lipsyncAvailable
-                      ? "On when CUDA or Apple MPS is present. Off renders the dubbed audio on the original video."
-                      : `Unavailable on ${models?.device ?? "this host"}: lip sync needs CUDA or Apple MPS. Variants will be audio-only dubs.`}
+                    {modelsPending
+                      ? "Checking model availability."
+                      : lipSync.available
+                        ? "Turn off to keep the original video with the dubbed audio."
+                        : "No lip-sync model is available. Variants will be audio-only dubs."}
                   </FormDescription>
-                  <FormDescription>{LIPSYNC_QUALITY_NOTE}</FormDescription>
                 </div>
                 <FormControl>
-                  <Switch checked={field.value} onCheckedChange={field.onChange} disabled={!lipsyncAvailable} />
+                  <Switch checked={lipSync.enabled} onCheckedChange={field.onChange} disabled={!lipSync.available} />
                 </FormControl>
+              </FormItem>
+            )} />
+            <FormField control={form.control} name="lipSyncModel" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Lip-sync model</FormLabel>
+                <FormControl>
+                  <LipSyncModelOptions options={lipSync.options} value={lipSync.model} onValueChange={field.onChange} />
+                </FormControl>
+                {lipSync.qualityNote && <FormDescription>{lipSync.qualityNote}</FormDescription>}
+                <FormMessage />
               </FormItem>
             )} />
           </CardContent>
@@ -287,7 +310,7 @@ export function NewJobForm() {
           </Button>
           <Button
             type="submit"
-            disabled={busy || noSpeaker}
+            disabled={busy || noSpeaker || modelsPending}
             aria-describedby={noSpeaker ? "no-speaker-reason" : undefined}
           >
             {upload.phase === "uploading" ? "Uploading…" : createJob.isPending ? "Creating…" : "Upload and dub"}

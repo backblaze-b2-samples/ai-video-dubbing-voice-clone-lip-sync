@@ -35,6 +35,11 @@ route. Build new screens from these primitives and tokens — don't hand-roll.
    data, `<ErrorState error={error} onRetry={...} />` on fetch failure.
 5. Style through tokens (`bg-*`, `text-*`, `var(--token)`) — no hex literals.
 
+The New job form uses the model catalog to disable unavailable lip-sync
+options and show their reasons. Settings saves the preferred model in the
+browser. The form applies live availability before sending the selected model
+and the separate lip-sync switch setting in the job request.
+
 ## Data Fetching
 
 All API reads/writes flow through TanStack Query hooks in

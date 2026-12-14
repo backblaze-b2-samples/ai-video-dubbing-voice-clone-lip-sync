@@ -21,7 +21,7 @@ function components(ctx) {
     "",
     `- **apps/web/** — ${ctx.stack.web}`,
     ...screens,
-    `- **services/api/** — ${ctx.stack.api}`,
+    `- **services/api/** (${ctx.stack.api})`,
     "  - REST API for every operation the frontend consumes, exported to `docs/api/openapi.json`",
     `  - ${ctx.stack.storage} access isolated in the \`repo/\` layer`,
     ...offScreen,

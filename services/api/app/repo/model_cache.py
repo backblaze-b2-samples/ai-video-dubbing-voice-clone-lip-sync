@@ -20,6 +20,7 @@ HF_OFFICIAL = "https://huggingface.co"
 API_ROOT = Path(__file__).resolve().parents[2]
 VENDOR_DIR = API_ROOT / ".vendor"
 MUSETALK_DIR = VENDOR_DIR / "MuseTalk"
+TBDUB_DIR = VENDOR_DIR / "TBDub"
 
 
 class ModelSourceError(RuntimeError):

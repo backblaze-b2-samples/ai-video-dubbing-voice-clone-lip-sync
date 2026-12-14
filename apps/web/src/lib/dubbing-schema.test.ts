@@ -9,6 +9,7 @@ const job = {
   sourceLang: "auto",
   translator: "madlad400-3b-mt",
   lipSync: true,
+  lipSyncModel: "tbdub-v1.1-student",
 };
 
 const speaker = {
@@ -30,6 +31,7 @@ describe("newJobSchema", () => {
     ["targetLanguages", []],
     ["targetLanguages", ["de"]],
     ["translator", "nllb-200"],
+    ["lipSyncModel", "unknown"],
     ["sourceLang", "xx"],
   ])("rejects %s=%j", (field, value) => {
     expect(newJobSchema.safeParse({ ...job, [field]: value }).success).toBe(false);

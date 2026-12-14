@@ -23,7 +23,7 @@ and every variant, so a job is traceable and resumable from B2 alone.
 - Written by `JobService` (create, edit, re-render) and `DubbingPipeline` (every stage)
 
 ## Outputs
-- `dubbing/manifests/<video-id>.json`: `schema_version`, `video_id`, `source`, `speaker_id`, `consent`, `source_lang`, `target_languages`, `translator`, `lip_sync`, `status` (`queued|running|succeeded|failed|refused|partial`), `stages[]`, `variants[]`, `warnings[]`, `created_at`, `updated_at`, `ai_dubbed: true`
+- `dubbing/manifests/<video-id>.json`: `schema_version`, `video_id`, `source`, `speaker_id`, `consent`, `source_lang`, `target_languages`, `translator`, `lip_sync`, `lip_sync_model`, `status` (`queued|running|succeeded|failed|refused|partial`), `stages[]`, `variants[]`, `warnings[]`, `created_at`, `updated_at`, `ai_dubbed: true`
 
 ## Flow
 - Created with one `pending` record per stage (`extract`, `transcribe`, then `translate`, `voice`, `lipsync` per language)
@@ -32,6 +32,7 @@ and every variant, so a job is traceable and resumable from B2 alone.
 
 ## Edge Cases
 - Output deleted or replaced in B2 → checksum differs → the stage runs again
+- Old manifests without `lip_sync_model` read as `musetalk-1.5`. Resume and re-render use the saved choice.
 - Translation edited → that language's `voice` and `lipsync` become `stale`
 - Two API processes on one bucket → not supported: the single process is the single writer (see [RELIABILITY.md](../RELIABILITY.md))
 

@@ -4,7 +4,8 @@
 
 Runs the real adapters stage by stage, one model family at a time, exactly as
 the pipeline does: transcribe, translate, voice, lip sync. Records
-torch.cuda.max_memory_allocated() per stage and exits non-zero if any stage
+torch.cuda.max_memory_allocated() for in-process stages and samples the TBDub
+child with nvidia-smi. Exits non-zero if any stage
 peaks above --limit-gib (default 24). Prints a Markdown table for the
 "Results on the reference GPU" section of docs/verification.md. The clip and reference are supplied by the operator
 (DUBBING_TEST_SOURCE / DUBBING_TEST_REFERENCE); the repository ships no media.
@@ -15,10 +16,12 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+from threading import Event, Thread
 
 API_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(API_ROOT))
@@ -32,6 +35,7 @@ from app.repo import device as device_mod  # noqa: E402
 from app.repo import media_ffmpeg as media  # noqa: E402
 from app.service.adapters import default_adapters  # noqa: E402
 from app.service.stages import ai_tags  # noqa: E402
+from app.types.dubbing import MUSETALK_MODEL, TBDUB_MODEL  # noqa: E402
 
 
 def measure(rows: list, stage: str, fn):
@@ -43,18 +47,74 @@ def measure(rows: list, stage: str, fn):
     return result
 
 
+def child_memory_gib(pid: int) -> float | None:
+    result = subprocess.run(
+        ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
+        capture_output=True, text=True, check=True, timeout=5,
+    )
+    samples = []
+    for row in result.stdout.splitlines():
+        owner, _, memory = row.partition(",")
+        if owner.strip() == str(pid) and memory.strip().isdigit():
+            samples.append(int(memory.strip()))
+    return sum(samples) / 1024 if samples else None
+
+
+def measure_tbdub(rows, adapter, clip: Path, track: Path, work: Path) -> Path:
+    stop = Event()
+    thread = None
+    peaks = []
+
+    def sample(pid: int) -> None:
+        while not stop.is_set():
+            try:
+                peak = child_memory_gib(pid)
+            except (OSError, subprocess.SubprocessError):
+                return
+            if peak is not None:
+                peaks.append(peak)
+            stop.wait(0.25)
+
+    def on_start(pid: int) -> None:
+        nonlocal thread
+        thread = Thread(target=sample, args=(pid,))
+        thread.start()
+
+    start = time.monotonic()
+    video = adapter.prepare_video(clip, work / "source-25fps.mp4")
+    try:
+        result = adapter.render(video, track, work / "tbdub", on_start=on_start)
+    finally:
+        stop.set()
+        if thread is not None:
+            thread.join()
+    if not peaks:
+        raise RuntimeError("No TBDub GPU process memory samples. Check nvidia-smi and retry.")
+    rows.append(("lip sync (TBDub V1.1 Student)", max(peaks), time.monotonic() - start))
+    return result
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="GPU preflight: peak VRAM per stage")
     p.add_argument("--clip", default=os.environ.get("DUBBING_TEST_SOURCE"))
     p.add_argument("--reference", default=os.environ.get("DUBBING_TEST_REFERENCE"))
     p.add_argument("--lang", default="es")
     p.add_argument("--translator", default=settings.translator)
+    p.add_argument("--lipsync-model", choices=[TBDUB_MODEL, MUSETALK_MODEL])
     p.add_argument("--limit-gib", type=float, default=24.0)
     args = p.parse_args()
     if not args.clip or not args.reference:
         p.error("--clip and --reference (or DUBBING_TEST_SOURCE / DUBBING_TEST_REFERENCE)")
 
     a = default_adapters()
+    model = args.lipsync_model
+    if model is None:
+        model = MUSETALK_MODEL if a.lipsync_unavailable_reason(TBDUB_MODEL) else TBDUB_MODEL
+    if model == TBDUB_MODEL:
+        if reason := a.lipsync_unavailable_reason(model):
+            p.error(reason)
+        if not shutil.which("nvidia-smi"):
+            p.error("TBDub VRAM measurement requires nvidia-smi on PATH.")
     work = Path(tempfile.mkdtemp(prefix="dub-preflight-"))
     rows: list[tuple[str, float | None, float]] = []
     try:
@@ -80,7 +140,11 @@ def main() -> int:
 
         track = measure(rows, "voice (MeloTTS + OpenVoice V2)", voice)
         a.voice.unload()
-        if a.lipsync_available:
+        if model == TBDUB_MODEL:
+            rendered = measure_tbdub(rows, a.tbdub, Path(args.clip), track, work)
+            media.mux(rendered, track, work / "out.mp4", ai_tags("preflight", args.lang),
+                      info.duration_s)
+        elif a.lipsync_available:
             fps = measure(rows, "lip sync (MuseTalk 1.5)",
                           lambda: a.lipsync.render(Path(args.clip), track, work / "frames", work))
             media.encode_frames(work / "frames", fps, track, work / "out.mp4",
