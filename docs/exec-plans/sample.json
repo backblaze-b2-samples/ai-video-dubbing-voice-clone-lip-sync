@@ -6,25 +6,96 @@
   "package_scope": "@ai-video-dubbing-voice-clone-lip-sync",
   "purpose": "Dub a source video into several languages with open models on one GPU (Whisper, MADLAD-400, OpenVoice V2 with MeloTTS, TBDub V1.1 Student), cloning a voice only from a consented reference sample, and keep every stage output and language variant in Backblaze B2 under one job with a manifest.",
   "tagline": "Every language variant, every intermediate and the consent behind the voice, kept together in B2.",
-  "primary_entity": { "schema": "DubbingManifest", "singular": "dubbing job", "plural": "dubbing jobs" },
+  "primary_entity": {
+    "schema": "DubbingManifest",
+    "singular": "dubbing job",
+    "plural": "dubbing jobs"
+  },
   "features": [
-    { "title": "Dubbing Jobs", "route": "/jobs/new", "doc": "docs/features/dubbing-jobs.md", "summary": "transcribe, translate, voice and lip-sync a source video per language", "workflow_heading": "Dub a Video" },
-    { "title": "Consented Speakers", "route": "/speakers", "doc": "docs/features/speakers-consent.md", "summary": "reference sample plus written consent record, checked before any voice is cloned", "workflow_heading": "Add a Consented Speaker" },
-    { "title": "Job Manifest", "route": null, "doc": "docs/features/manifest.md", "summary": "per-video record of every stage output, checksum, model revision, license and consent" },
-    { "title": "Translation Edit and Re-render", "route": "/job", "doc": "docs/features/translation-edit-rerender.md", "summary": "fix a translated segment and re-render only that language", "workflow_heading": "Fix One Language" },
-    { "title": "Variants and Review Links", "route": "/variants", "doc": "docs/features/variants-review.md", "summary": "browse AI-dubbed variants and issue presigned review links", "workflow_heading": "Review Variants" },
-    { "title": "Bucket Explorer", "route": "/files", "doc": "docs/features/file-browser.md", "summary": "browse, preview and download every object in the bucket", "workflow_heading": "Browse the Bucket" },
-    { "title": "Metadata Extraction", "route": null, "doc": "docs/features/metadata-extraction.md", "summary": "image dimensions, EXIF, PDF info, checksums in the explorer" },
-    { "title": "Settings", "route": "/settings", "doc": "docs/features/settings.md", "summary": "theme, default languages, translation model and review link lifetime", "workflow_heading": "Change Preferences" }
+    {
+      "title": "Dubbing Jobs",
+      "route": "/jobs/new",
+      "doc": "docs/features/dubbing-jobs.md",
+      "summary": "transcribe, translate, voice and lip-sync a source video per language",
+      "workflow_heading": "Dub a Video"
+    },
+    {
+      "title": "Consented Speakers",
+      "route": "/speakers",
+      "doc": "docs/features/speakers-consent.md",
+      "summary": "reference sample plus written consent record, checked before any voice is cloned",
+      "workflow_heading": "Add a Consented Speaker"
+    },
+    {
+      "title": "Job Manifest",
+      "route": null,
+      "doc": "docs/features/manifest.md",
+      "summary": "per-video record of every stage output, checksum, model revision, license and consent"
+    },
+    {
+      "title": "Translation Edit and Re-render",
+      "route": "/job",
+      "doc": "docs/features/translation-edit-rerender.md",
+      "summary": "fix a translated segment and re-render only that language",
+      "workflow_heading": "Fix One Language"
+    },
+    {
+      "title": "Variants and Review Links",
+      "route": "/variants",
+      "doc": "docs/features/variants-review.md",
+      "summary": "browse AI-dubbed variants and issue presigned review links",
+      "workflow_heading": "Review Variants"
+    },
+    {
+      "title": "Bucket Explorer",
+      "route": "/files",
+      "doc": "docs/features/file-browser.md",
+      "summary": "browse, preview and download every object in the bucket",
+      "workflow_heading": "Browse the Bucket"
+    },
+    {
+      "title": "Metadata Extraction",
+      "route": null,
+      "doc": "docs/features/metadata-extraction.md",
+      "summary": "image dimensions, EXIF, PDF info, checksums in the explorer"
+    },
+    {
+      "title": "Settings",
+      "route": "/settings",
+      "doc": "docs/features/settings.md",
+      "summary": "theme, default languages, translation model and review link lifetime",
+      "workflow_heading": "Change Preferences"
+    }
   ],
   "b2_surface": [
-    { "operation": "presigned PUT", "why": "the browser uploads the source video and the reference sample straight to B2" },
-    { "operation": "head_object", "why": "verify uploads, confirm a finished stage's checksum before skipping it on resume, and the /health probe" },
-    { "operation": "put_object", "why": "store every stage output, consent record, variant and manifest with a sha256" },
-    { "operation": "get_object", "why": "read the inputs of the next stage and the manifest" },
-    { "operation": "list_objects_v2", "why": "list jobs, speakers and variants, and back the full-bucket explorer" },
-    { "operation": "delete_object", "why": "delete a job, revoke a reference sample, replace a stale variant" },
-    { "operation": "presigned GET", "why": "per-variant review links and explorer downloads without a public bucket" }
+    {
+      "operation": "presigned PUT",
+      "why": "the browser uploads the source video and the reference sample straight to B2"
+    },
+    {
+      "operation": "head_object",
+      "why": "verify uploads, confirm a finished stage's checksum before skipping it on resume, and the /health probe"
+    },
+    {
+      "operation": "put_object",
+      "why": "store every stage output, consent record, variant and manifest with a sha256"
+    },
+    {
+      "operation": "get_object",
+      "why": "read the inputs of the next stage and the manifest"
+    },
+    {
+      "operation": "list_objects_v2",
+      "why": "list jobs, speakers and variants, and back the full-bucket explorer"
+    },
+    {
+      "operation": "delete_object",
+      "why": "delete a job, revoke a reference sample, replace a stale variant"
+    },
+    {
+      "operation": "presigned GET",
+      "why": "per-variant review links and explorer downloads without a public bucket"
+    }
   ],
   "b2_key_prefix": "dubbing/",
   "stack": {
@@ -35,22 +106,116 @@
   },
   "deployment_targets": [],
   "env_vars": [
-    { "name": "B2_APPLICATION_KEY_ID", "required": true, "secret": true, "note": "B2 application key ID (**keyID** in the B2 console)" },
-    { "name": "B2_APPLICATION_KEY", "required": true, "secret": true, "note": "B2 application key (**applicationKey**), shown once at creation" },
-    { "name": "B2_BUCKET_NAME", "required": true, "secret": false, "note": "bucket unique name (**Bucket Unique Name** in the B2 console)" },
-    { "name": "B2_REGION", "required": true, "secret": false, "note": "the region inside the bucket's **Endpoint** (`s3.<region>.backblazeb2.com`); the S3 endpoint is derived from it" },
-    { "name": "B2_PUBLIC_URL_BASE", "required": false, "secret": false, "note": "public object base URL, only when the bucket is public; review links never need it" },
-    { "name": "DUBBING_DEVICE", "required": false, "secret": false, "note": "`auto` (CUDA, then MPS, then CPU), `cuda`, `mps` or `cpu`" },
-    { "name": "TRANSLATOR", "required": false, "secret": false, "note": "`madlad400-3b-mt` (default) or `m2m100-1.2b` for smaller GPUs" },
-    { "name": "LIPSYNC_ALLOW_CPU", "required": false, "secret": false, "note": "`1` allows a slow MuseTalk attempt without CUDA or MPS" },
-    { "name": "TBDUB_PYTHON", "required": false, "secret": false, "note": "absolute path to the dedicated TBDub Python 3.10 interpreter on a CUDA 12.8 host" },
-    { "name": "TBDUB_CPU_OFFLOAD", "required": false, "secret": false, "note": "`1` reduces TBDub VRAM use by offloading weights to CPU memory during CUDA inference" },
-    { "name": "HF_TOKEN", "required": false, "secret": true, "note": "optional; every pinned model is public on huggingface.co" },
-    { "name": "HF_HOME", "required": false, "secret": false, "note": "local cache directory for model weights" },
-    { "name": "REVIEW_LINK_TTL_SECONDS", "required": false, "secret": false, "note": "default review link lifetime (default 3600, max 604800)" },
-    { "name": "NEXT_PUBLIC_API_URL", "required": false, "secret": false, "note": "API origin when the web app runs on a different host; Next.js inlines it at build time" }
+    {
+      "name": "B2_APPLICATION_KEY_ID",
+      "required": true,
+      "secret": true,
+      "note": "B2 application key ID (**keyID** in the B2 console)"
+    },
+    {
+      "name": "B2_APPLICATION_KEY",
+      "required": true,
+      "secret": true,
+      "note": "B2 application key (**applicationKey**), shown once at creation"
+    },
+    {
+      "name": "B2_BUCKET_NAME",
+      "required": true,
+      "secret": false,
+      "note": "bucket unique name (**Bucket Unique Name** in the B2 console)"
+    },
+    {
+      "name": "B2_REGION",
+      "required": true,
+      "secret": false,
+      "note": "the region inside the bucket's **Endpoint** (`s3.<region>.backblazeb2.com`); the S3 endpoint is derived from it"
+    },
+    {
+      "name": "B2_PUBLIC_URL_BASE",
+      "required": false,
+      "secret": false,
+      "note": "public object base URL, only when the bucket is public; review links never need it"
+    },
+    {
+      "name": "DUBBING_DEVICE",
+      "required": false,
+      "secret": false,
+      "note": "`auto` (CUDA, then MPS, then CPU), `cuda`, `mps` or `cpu`"
+    },
+    {
+      "name": "TRANSLATOR",
+      "required": false,
+      "secret": false,
+      "note": "`madlad400-3b-mt` (default) or `m2m100-1.2b` for smaller GPUs"
+    },
+    {
+      "name": "LIPSYNC_ALLOW_CPU",
+      "required": false,
+      "secret": false,
+      "note": "`1` allows a slow MuseTalk attempt without CUDA or MPS"
+    },
+    {
+      "name": "TBDUB_PYTHON",
+      "required": false,
+      "secret": false,
+      "note": "absolute path to the dedicated TBDub Python 3.10 interpreter on a CUDA 12.8 host"
+    },
+    {
+      "name": "TBDUB_CPU_OFFLOAD",
+      "required": false,
+      "secret": false,
+      "note": "`1` reduces TBDub VRAM use by offloading weights to CPU memory during CUDA inference"
+    },
+    {
+      "name": "HF_TOKEN",
+      "required": false,
+      "secret": true,
+      "note": "optional; every pinned model is public on huggingface.co"
+    },
+    {
+      "name": "HF_HOME",
+      "required": false,
+      "secret": false,
+      "note": "local cache directory for model weights"
+    },
+    {
+      "name": "REVIEW_LINK_TTL_SECONDS",
+      "required": false,
+      "secret": false,
+      "note": "default review link lifetime (default 3600, max 604800)"
+    },
+    {
+      "name": "NEXT_PUBLIC_API_URL",
+      "required": false,
+      "secret": false,
+      "note": "API origin when the web app runs on a different host; Next.js inlines it at build time"
+    }
   ],
   "attribution_token": "b2ai-video-dubbing-language-variants",
-  "repo": { "org": "backblaze-b2-samples", "name": "ai-video-dubbing-voice-clone-lip-sync" },
-  "screenshots": []
+  "repo": {
+    "org": "backblaze-b2-samples",
+    "name": "ai-video-dubbing-voice-clone-lip-sync"
+  },
+  "screenshots": [
+    {
+      "path": "docs/images/jobs-library.png",
+      "alt": "Jobs library listing two dubbing jobs with their languages and status",
+      "caption": "**Jobs**: every dubbing job with its speaker, target languages, stage progress and status."
+    },
+    {
+      "path": "docs/images/new-job.png",
+      "alt": "New dubbing job form with source upload, speaker, languages, translation model and lip-sync model",
+      "caption": "**New job**: upload the source straight to B2, pick a consented speaker, the target languages, the translation model and the lip-sync model."
+    },
+    {
+      "path": "docs/images/job-detail.png",
+      "alt": "Dubbing job detail with per-language transcript and translation editor and the stage table",
+      "caption": "**Job detail**: per-language players, an editable translation per segment, and every stage with its model, pinned revision, license, checksum and timing."
+    },
+    {
+      "path": "docs/images/variants.png",
+      "alt": "Variants page grouping AI-dubbed language variants by video",
+      "caption": "**Variants**: every AI-dubbed, lip-synced variant grouped by video, with presigned review links."
+    }
+  ]
 }
