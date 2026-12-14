@@ -87,11 +87,11 @@ describe("dubbing options", () => {
     expect(translatorLabel("unknown-model")).toBe("unknown-model");
   });
 
-  it("states the GPU memory hints as unmeasured estimates", () => {
-    for (const option of TRANSLATOR_OPTIONS) {
-      expect(option.hint).toMatch(/estimated/i);
-      expect(option.hint).toMatch(/not yet measured/i);
-    }
+  it("shows the measured MADLAD peak and describes M2M100 as the lighter option", () => {
+    expect(TRANSLATOR_OPTIONS.find((option) => option.value === "madlad400-3b-mt")?.hint)
+      .toBe("Best quality. Peaked at 5.8 GiB on the reference GPU.");
+    expect(TRANSLATOR_OPTIONS.find((option) => option.value === "m2m100-1.2b")?.hint)
+      .toBe("Lighter translation model.");
   });
 
   it("warns that MuseTalk 1.5 lip sync quality is limited", () => {

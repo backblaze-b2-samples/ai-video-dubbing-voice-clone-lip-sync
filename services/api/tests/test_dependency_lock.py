@@ -139,11 +139,11 @@ def test_model_git_requirements_pin_full_commits() -> None:
 
 
 def test_model_requirements_stay_out_of_setup_and_ci() -> None:
-    """Unit tests and CI never install torch; only the GPU runbook does."""
+    """GPU setup installs the model stack separately from core setup and CI."""
     setup = (REPO_ROOT / "scripts" / "setup.mjs").read_text(encoding="utf-8")
     workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    runbook = (REPO_ROOT / "infra" / "gpu-vm" / "README.md").read_text(encoding="utf-8")
+    gpu_setup = (REPO_ROOT / "infra" / "gpu-vm" / "setup.sh").read_text(encoding="utf-8")
     for text in (setup, workflow):
         assert "requirements-model" not in text
-    assert "requirements-model.txt" in runbook
-    assert "--no-deps -r requirements-model-git.txt" in runbook
+    assert "requirements-model.txt" in gpu_setup
+    assert "--no-deps -r requirements-model-git.txt" in gpu_setup

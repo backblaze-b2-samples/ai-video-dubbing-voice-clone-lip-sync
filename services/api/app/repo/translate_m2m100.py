@@ -1,4 +1,4 @@
-"""M2M100 1.2B translation, the light option for GPUs under 16 GB."""
+"""M2M100 1.2B translation, the lighter translation option."""
 
 import logging
 
