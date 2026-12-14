@@ -14,3 +14,5 @@ Every media file committed to this repository, where it comes from and whether i
 | docs/media/dubbed-fr.jpg | frame of docs/media/dubbed-fr.mp4 | own output | no |
 | docs/media/dubbed-en.mp4 | own output: this app dubbing docs/media/original-es.mp4 | own output | no |
 | docs/media/dubbed-en.jpg | frame of docs/media/dubbed-en.mp4 | own output | no |
+| examples/source-video/source-video.mp4 | AI-generated fictional speaker with a synthetic voice, created for this sample | own output | no |
+| examples/consent-reference/reference-voice.wav | synthetic voice of the same fictional speaker, created for this sample | own output | no |

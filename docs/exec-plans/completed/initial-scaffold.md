@@ -46,6 +46,44 @@ Every revision below is a full 40-hex commit SHA. The builder resolves each one 
 
 Stages load one model family at a time and release it (`del`, `gc.collect()`, `torch.cuda.empty_cache()`) before the next stage, so peak memory is the largest single stage, not the sum. `services/api/scripts/gpu_preflight.py` runs the voice and lip-sync stages on a short clip (the self-test clip, 10 to 20 s) on the GPU host, records `torch.cuda.max_memory_allocated()` per stage, and exits non-zero if any stage peaks above 24 GiB. Its output table (stage, peak GiB, seconds) goes into the README "GPU validation" section. Reference hardware: a single NVIDIA A40 48 GB on a GPU cloud of your choice.
 
+### Third-party licenses
+
+Each model, weights file and GPL-family dependency the sample loads or installs, with its
+license as declared upstream and the action for `THIRD_PARTY_NOTICES.md` (`disclose`, or
+`warn` when upstream adds a caveat about commercial use).
+
+- license: Whisper large-v3-turbo | MIT | https://huggingface.co/openai/whisper-large-v3-turbo | disclose
+- license: MADLAD-400 3B | Apache-2.0 | https://huggingface.co/google/madlad400-3b-mt | disclose
+- license: M2M100 1.2B | MIT | https://huggingface.co/facebook/m2m100_1.2B | disclose
+- license: MeloTTS weights | MIT | https://huggingface.co/myshell-ai/MeloTTS-English | disclose
+- license: MeloTTS code | MIT | https://github.com/myshell-ai/MeloTTS | disclose
+- license: OpenVoice V2 | MIT | https://huggingface.co/myshell-ai/OpenVoiceV2 | disclose
+- license: OpenVoice code | MIT | https://github.com/myshell-ai/OpenVoice | disclose
+- license: BERT base uncased | Apache-2.0 | https://huggingface.co/google-bert/bert-base-uncased | disclose
+- license: BETO | CC-BY-4.0 | https://github.com/dccuchile/beto | warn
+- license: BERT base French Europeana cased | MIT | https://huggingface.co/dbmdz/bert-base-french-europeana-cased | disclose
+- license: Chinese RoBERTa wwm ext large | Apache-2.0 | https://huggingface.co/hfl/chinese-roberta-wwm-ext-large | disclose
+- license: BERT base multilingual uncased | Apache-2.0 | https://huggingface.co/google-bert/bert-base-multilingual-uncased | disclose
+- license: BERT base Japanese v3 | Apache-2.0 | https://huggingface.co/tohoku-nlp/bert-base-japanese-v3 | disclose
+- license: BERT Korean base | Apache-2.0 | https://github.com/kiyoungkim1/LMkor | disclose
+- license: TBDub V1.1 Student | Apache-2.0 | https://huggingface.co/TaoLiveAIGC/TBDub | disclose
+- license: TBDub code | Apache-2.0 | https://github.com/TaoLiveAIGC/TBDub | disclose
+- license: Wan2.2 VAE | Apache-2.0 | https://huggingface.co/KlingTeam/X-Dub | disclose
+- license: HuBERT large | Apache-2.0 | https://huggingface.co/facebook/hubert-large-ll60k | disclose
+- license: MuseTalk 1.5 weights | MIT | https://huggingface.co/TMElyralab/MuseTalk | warn
+- license: MuseTalk code | MIT | https://github.com/TMElyralab/MuseTalk | disclose
+- license: sd-vae-ft-mse | MIT | https://huggingface.co/stabilityai/sd-vae-ft-mse | disclose
+- license: Whisper tiny | Apache-2.0 | https://huggingface.co/openai/whisper-tiny | disclose
+- license: DWPose | Apache-2.0 | https://huggingface.co/yzd-v/DWPose | disclose
+- license: S3FD (face-alignment) | BSD-3-Clause | https://github.com/1adrianb/face-alignment | disclose
+- license: MediaPipe Face Landmarker | Apache-2.0 | https://huggingface.co/litert-community/MediaPipe-FaceLandmarker | disclose
+- license: ffmpeg (imageio-ffmpeg binary) | GPL | https://ffmpeg.org/legal.html | disclose
+- license: pykakasi | GPL-3.0-or-later | https://codeberg.org/miurahr/pykakasi | disclose
+- license: Unidecode | GPL-2.0-or-later | https://pypi.org/project/Unidecode/ | disclose
+- license: Distance | GPL-3.0-or-later | https://github.com/doukremt/distance | disclose
+- license: num2words | LGPL-2.1 | https://github.com/savoirfairelinux/num2words | disclose
+- license: soxr | LGPL-2.1-or-later | https://github.com/dofuuz/python-soxr | disclose
+
 ## 2. Architecture delta from vibe-coding-starter-kit
 
 | keep (as-is) | trim (remove) | add (new) |
