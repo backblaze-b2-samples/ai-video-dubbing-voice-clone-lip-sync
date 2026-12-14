@@ -6,7 +6,7 @@ User journeys inside the application.
 ## Dub a Video
 
 - User opens `/jobs/new` (from the Jobs library or the sidebar). If no speaker has an active consent record, an alert links to `/speakers` first
-- Fills the video id (placeholder `demo-intro`), drops a source clip (hint: 10 to 60 s, one speaker facing the camera), picks a consented speaker from a selector, ticks target languages (pre-selected from Settings, Spanish and French by default), leaves the source language on Auto-detect, keeps the Translation model (it translates the transcript text; voice cloning and lip sync are separate stages) tagged Default (the API's `TRANSLATOR`, the same default Settings shows until one is saved) or picks the other, whose GPU memory hints are labelled as unmeasured estimates, and leaves lip sync on when CUDA or Apple MPS is present (the switch is disabled with a note when `/models` reports neither; a second note says lip sync quality with MuseTalk 1.5 is limited)
+- Fills the video id (placeholder `demo-intro`), drops a source clip (hint: 10 to 60 s, one speaker facing the camera), picks a consented speaker from a selector, ticks target languages (pre-selected from Settings, Spanish and French by default), leaves the source language on Auto-detect, keeps the Translation model (it translates the transcript text; voice cloning and lip sync are separate stages) tagged Default (the API's `TRANSLATOR`, the same default Settings shows until one is saved) or picks the other, whose GPU memory hints are labelled as unmeasured estimates,. Lip sync starts on when a model is available. The form selects TBDub V1.1 Student by default, or MuseTalk 1.5 when the host cannot run TBDub. Unavailable models show a reason. Selecting MuseTalk shows its mouth-region quality warning.
 - "Upload and dub" PUTs the clip straight to B2 with a progress bar, then `POST /jobs` verifies it and runs the consent gate; a refusal shows the `consent_required` / `consent_revoked` / `consent_mismatch` message as a toast and the job appears as refused
 - On success the browser lands on `/job?id=<video-id>`: a progress bar and "Running: Lip sync (Spanish) · frame 120/250 · 93%" style status poll every 2 s (long stages advance the bar within the stage); the stage table fills in with model, pinned revision, license, size and checksum as each stage finishes
 - Interrupted (API restart, `DUBBING_STOP_AFTER`)? "Run / Resume" queues it again and finished stages are skipped
@@ -45,6 +45,6 @@ User journeys inside the application.
 ## Change Preferences
 
 - User opens `/settings`; the form opens pre-filled with the saved defaults and the current theme
-- Default target languages (checkboxes), default translation model (radio), default review link lifetime (select), theme (radio)
+- Default target languages (checkboxes), default translation model (radio), default lip-sync model (radio), default review link lifetime (select), theme (radio)
 - Save applies the theme now and stores the defaults in this browser; New job and Review links use them the next time they open. If storage is blocked, a warning says the defaults were not stored
 - See: [Settings](features/settings.md)

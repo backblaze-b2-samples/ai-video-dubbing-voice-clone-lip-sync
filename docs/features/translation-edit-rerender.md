@@ -21,7 +21,7 @@ language's audio and variant untouched.
 ## Outputs
 - `dubbing/jobs/<video-id>/<lang>/translation.json` rewritten with `edited: true`
 - Manifest: translate record updated to the new checksum; that language's `voice` and `lipsync` set `stale`
-- Re-render: stale variant deleted, then voice and lip sync re-run for that language only
+- Re-render deletes the stale variant and runs voice and lip sync for that language with the job's saved lip-sync model.
 
 ## Flow
 - The editor opens pre-filled with the saved segments

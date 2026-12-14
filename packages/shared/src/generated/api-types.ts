@@ -36,6 +36,11 @@ export interface ConsentRef {
 
 export interface CreateJobRequest {
   lip_sync?: boolean;
+  /**
+   * New clients should send their chosen model. Omitting this field
+   * preserves the MuseTalk behavior of legacy clients.
+   */
+  lip_sync_model?: string;
   source_key: string;
   source_lang?: string | null;
   speaker_id: string;
@@ -78,6 +83,7 @@ export interface DubbingManifest {
   consent: ConsentRef;
   created_at: string;
   lip_sync: boolean;
+  lip_sync_model: string;
   schema_version: number;
   source: SourceInfo;
   source_lang: string | null;
@@ -191,6 +197,12 @@ export interface JobView {
   translations: Record<string, TranslationDoc>;
 }
 
+export interface LipSyncModelInfo {
+  available: boolean;
+  id: string;
+  reason: string | null;
+}
+
 /** In-process view of the worker, never persisted. */
 export interface LiveStatus {
   current_language: string | null;
@@ -212,8 +224,10 @@ export interface LiveStatus {
 }
 
 export interface ModelCatalog {
+  default_lip_sync_model: string;
   device: string;
   languages: string[];
+  lip_sync_models: LipSyncModelInfo[];
   lipsync_available: boolean;
   review_link_ttl_seconds: number;
   stages: ModelInfo[];

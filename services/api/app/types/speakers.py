@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.types.base import ResponseModel
-from app.types.dubbing import SLUG_PATTERN
+from app.types.dubbing import SLUG_PATTERN, LipSyncModelId
 
 CONSENT_SCOPE = "Voice cloning for AI dubbing of videos processed by this app."
 
@@ -72,10 +72,18 @@ class ModelInfo(ResponseModel):
     loaded: bool
 
 
+class LipSyncModelInfo(ResponseModel):
+    id: LipSyncModelId
+    available: bool
+    reason: str | None
+
+
 class ModelCatalog(ResponseModel):
     stages: list[ModelInfo]
     languages: list[str]
     translator: str
     device: str
     lipsync_available: bool
+    default_lip_sync_model: LipSyncModelId
+    lip_sync_models: list[LipSyncModelInfo]
     review_link_ttl_seconds: int

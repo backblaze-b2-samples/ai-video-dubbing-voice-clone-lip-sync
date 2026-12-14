@@ -72,6 +72,13 @@ def probe(path: str | Path) -> MediaInfo:
     )
 
 
+def normalize_video(src: Path, dst: Path, *, fps: int) -> Path:
+    """Resample the first video stream to a constant frame rate without audio."""
+    _run(["-y", "-i", str(src), "-map", "0:v:0", "-an", "-vf", f"fps={fps}",
+          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", str(dst)])
+    return dst
+
+
 def extract_audio(src: str | Path, dst: str | Path, sample_rate: int = 16000) -> Path:
     """Mono 16-bit PCM WAV (16 kHz for Whisper by default)."""
     _run(["-y", "-i", str(src), "-vn", "-ac", "1", "-ar", str(sample_rate),

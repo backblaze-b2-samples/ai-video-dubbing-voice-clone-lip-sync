@@ -17,7 +17,7 @@ import logging
 from collections.abc import Callable
 from pathlib import Path
 
-from app.config.models import LIPSYNC_MODEL, get_model
+from app.config.models import get_model
 from app.repo import device as device_mod
 from app.repo import media_ffmpeg as media
 from app.repo.face_mask_mediapipe import FaceMasker, blend
@@ -28,6 +28,7 @@ from app.repo.model_cache import (
     musetalk_on_path,
     working_dir,
 )
+from app.types.dubbing import MUSETALK_MODEL
 
 logger = logging.getLogger(__name__)
 
@@ -61,11 +62,11 @@ def lipsync_available(device: str, allow_cpu: bool) -> bool:
 
 
 class MuseTalkLipSync:
-    model_id = LIPSYNC_MODEL
+    model_id = MUSETALK_MODEL
 
     def __init__(self, device: str):
         self.device = device
-        self.spec = get_model(LIPSYNC_MODEL)
+        self.spec = get_model(self.model_id)
         self.loads = 0
         self._m: dict | None = None
         self._masker = FaceMasker()

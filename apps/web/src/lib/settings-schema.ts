@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  LIP_SYNC_MODEL_IDS,
   TARGET_LANGUAGES,
   TRANSLATOR_OPTIONS,
   TTL_OPTIONS,
@@ -21,6 +22,7 @@ export const settingsSchema = z.object({
   translator: z.enum(
     TRANSLATOR_OPTIONS.map((o) => o.value) as [TranslatorId, ...TranslatorId[]],
   ),
+  lipSyncModel: z.enum(LIP_SYNC_MODEL_IDS),
   reviewLinkTtl: z
     .string()
     .refine(

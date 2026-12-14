@@ -18,6 +18,8 @@ from app.service.jobs import JobService
 from app.service.pipeline import DubbingPipeline
 from app.service.sources import SourceService
 from app.types import ModelCatalog, ModelInfo
+from app.types.dubbing import MUSETALK_MODEL, TBDUB_MODEL
+from app.types.speakers import LipSyncModelInfo
 
 
 @dataclass
@@ -33,12 +35,19 @@ class Services:
 
     def catalog(self) -> ModelCatalog:
         loaded = self.adapters.loaded_ids()
+        lip_sync_models = []
+        for model_id in (TBDUB_MODEL, MUSETALK_MODEL):
+            reason = self.adapters.lipsync_unavailable_reason(model_id)
+            lip_sync_models.append(LipSyncModelInfo(
+                id=model_id, available=reason is None, reason=reason,
+            ))
         return ModelCatalog(
             stages=[ModelInfo(id=s.id, stage=s.stage, role=s.role, source=s.source,
                               revision=s.revision or s.sha256, license=s.license,
                               language=s.language, loaded=s.id in loaded) for s in REGISTRY],
             languages=list(TARGET_LANGUAGES), translator=settings.translator,
             device=self.adapters.device, lipsync_available=self.adapters.lipsync_available,
+            default_lip_sync_model=TBDUB_MODEL, lip_sync_models=lip_sync_models,
             review_link_ttl_seconds=settings.review_link_ttl_seconds,
         )
 

@@ -1,0 +1,35 @@
+# TBDub V1.1 runtime. Install in a dedicated Python 3.10 venv on a Linux CUDA
+# host with an NVIDIA driver R570 or newer; the API and MuseTalk venvs stay
+# separate. The pins below mirror upstream requirements.txt at TBDub commit
+# 19e18e4ba8e2a19e6716cb38110ee2de1dae9bb3, plus the torch/torchvision build
+# upstream validates (cu128), which its requirements leave to the installer.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.9.0+cu128
+torchvision==0.24.0+cu128
+
+diffusers==0.36.0
+transformers==5.1.0
+safetensors==0.7.0
+sentencepiece==0.2.1
+protobuf==4.25.8
+modelscope==1.34.0
+huggingface-hub==1.4.1
+click==8.4.2
+einops==0.8.2
+numpy==1.26.4
+scipy==1.15.3
+pillow==12.1.0
+tqdm==4.67.3
+imageio==2.37.2
+imageio-ffmpeg==0.6.0
+ffmpeg-python==0.2.0
+opencv-contrib-python==4.10.0.84
+scikit-image==0.25.2
+ftfy==6.3.1
+regex==2026.1.15
+typing-extensions==4.15.0
+
+# MediaPipe 0.10.21 needs CPU jax/jaxlib.
+mediapipe==0.10.21
+jax==0.6.2
+jaxlib==0.6.2
