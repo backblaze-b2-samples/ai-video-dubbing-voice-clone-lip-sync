@@ -109,6 +109,9 @@ on the New job form to keep the original video with the dubbed audio.
 
 ## Quick Start
 
+To dub the sample clips in [`examples/`](examples/) step by step, follow the
+[walkthrough](docs/walkthrough.md) after this setup.
+
 You need Node.js >= 20, pnpm >= 10, Python >= 3.12 and a free
 **[Backblaze B2 account](https://www.backblaze.com/sign-up/ai-cloud-storage?utm_source=github&utm_medium=referral&utm_campaign=ai_artifacts&utm_content=b2ai-video-dubbing-language-variants)**.
 ffmpeg comes bundled (`imageio-ffmpeg`).
@@ -153,13 +156,9 @@ Open `.env` and head to the [Backblaze B2 dashboard](https://secure.backblaze.co
    documented in `.env.example` and in the delivery runbooks.
 <!-- gen:end readme-credentials -->
 
-> Walkthroughs: [creating a bucket](https://www.backblaze.com/docs/cloud-storage-create-and-manage-buckets) and [creating app keys](https://www.backblaze.com/docs/cloud-storage-create-and-manage-app-keys).
-
-The browser uploads straight to the bucket, so allow your local origin once:
-
-```bash
-services/api/.venv/bin/python services/api/scripts/setup_b2_cors.py --origin http://localhost:3000
-```
+[docs/setup-b2.md](docs/setup-b2.md) creates the bucket, a key with only the
+capabilities the app needs, and the CORS rule that lets the browser upload
+straight to the bucket from `http://localhost:3000`.
 
 ### 3. Run the app without models
 
@@ -225,7 +224,14 @@ Every model is pinned to a full commit SHA (or a SHA-256 for a file asset) in
 only permissively licensed models are allowed. **The repository's MIT license
 does not cover model weights**: check each model's license against your use.
 The full table, the license notes and the models considered and excluded are in
-[docs/models.md](docs/models.md).
+[docs/models.md](docs/models.md). Every model and GPL-family dependency, with its
+license source, is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+**Spanish and BETO.** MeloTTS uses BETO as its Spanish text frontend, and
+BETO's authors note that its training corpora may not all be cleared for
+commercial use. **MuseTalk and HDTF.** MuseTalk's authors ask users to contact
+the HDTF dataset owners about commercial use of its weights. Both notes are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Core Features
 
