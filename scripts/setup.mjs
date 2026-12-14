@@ -111,6 +111,14 @@ function ensureVenv(pythonBin) {
   run(pythonBin, ["-m", "venv", ".venv"], API_DIR);
 }
 
+// A virtualenv created by uv (`uv venv`) has no pip, so `-m pip` would fail.
+function ensurePip() {
+  const probe = spawnSync(VENV_PYTHON, ["-m", "pip", "--version"], { stdio: "ignore" });
+  if (probe.status === 0) return;
+  console.log("pip is missing from services/api/.venv; installing it with ensurepip");
+  run(VENV_PYTHON, ["-m", "ensurepip", "--upgrade"], API_DIR);
+}
+
 function main() {
   ensureSupportedPlatform();
   const pythonBin = resolveVenvPython();
@@ -121,6 +129,7 @@ function main() {
   ensureEnvFile();
   run("pnpm", ["install", "--frozen-lockfile"], REPO_ROOT);
   ensureVenv(pythonBin);
+  ensurePip();
   run(VENV_PYTHON, ["-m", "pip", "install", "-r", REQUIREMENTS_LOCK], API_DIR);
 
   console.log("\nSetup complete. Run `pnpm run doctor` to validate credentials and local server access.");
