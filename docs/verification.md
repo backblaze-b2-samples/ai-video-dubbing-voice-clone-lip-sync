@@ -409,16 +409,22 @@ weights, a GPU for lip sync, and real B2 credentials. Follow
 [infra/gpu-vm/README.md](../infra/gpu-vm/README.md) on the GPU host. Without a
 GPU host, `pnpm models:setup:local` installs the model stack in a local Python
 3.11 virtualenv and `pnpm dev:models` serves the API from it
-(`scripts/models-local.sh`); every stage runs on Apple MPS, slowly.
+(`scripts/models-local.sh`). On Apple MPS, choose MuseTalk for lip sync.
 
-- **Preflight** (`pnpm gpu:preflight -- --clip <clip> --reference <reference>`):
-  runs transcribe, translate, voice and lip sync locally on a 10 to 20 s clip,
-  one model family at a time, prints peak VRAM and seconds per stage and exits
-  non-zero if any stage peaks above 24 GiB. The table goes into
+- **Preflight** runs transcribe, translate, voice and lip sync locally on a
+  short single-speaker clip. Pass `--lipsync-model tbdub-v1.1-student` to
+  `pnpm gpu:preflight -- --clip <clip> --reference <reference>` to require
+  TBDub, or `--lipsync-model musetalk-1.5` for MuseTalk. The PyTorch allocator
+  counter only covers the API process. TBDub's VRAM peak is sampled from
+  its child PID using `nvidia-smi`. The command exits nonzero above 24 GiB by
+  default. For TBDub under that budget, start with `TBDUB_CPU_OFFLOAD=1`.
+  The table goes into
   [Results on the reference GPU](#results-on-the-reference-gpu).
 - **Live end-to-end test** (`DUBBING_TEST_SOURCE=<clip> DUBBING_TEST_REFERENCE=<reference>
   RUN_LIVE_B2_TESTS=1 pnpm test:live:gpu`, markers `live` and `gpu`), under a
-  unique `selftest-<run id>` video and speaker id:
+  unique `selftest-<run id>` video and speaker id. The test uses TBDub by
+  default. Set `DUBBING_TEST_LIPSYNC_MODEL=musetalk-1.5` to test the fallback:
+
   1. a job without a consent record answers `consent_required` with zero model loads;
   2. with consent, `es` and `fr` run, stop after translate (`DUBBING_STOP_AFTER`), and resume without re-running transcribe or translate;
   3. every stage output and the manifest are in B2 with matching SHA-256;
@@ -429,7 +435,12 @@ GPU host, `pnpm models:setup:local` installs the model stack in a local Python
 
 The unit suite covers the same behaviors with fake adapters and an in-memory
 store (`tests/test_pipeline.py`, `test_consent.py`, `test_translation_edit.py`,
-`test_dubbing_media.py`), through real ffmpeg, without torch or B2.
+`test_dubbing_media.py`), through real ffmpeg, without torch or B2. The
+TBDub tests also cover catalog readiness, exact child arguments, timeout,
+missing output, and a tagged variant after resume and re-render. A fake
+child and synthetic clip exercise the app boundary. A live CUDA run is
+needed to verify checkpoint compatibility, measured VRAM, timing, and
+render quality.
 
 ### Results on the reference GPU
 
@@ -443,6 +454,7 @@ with `pnpm gpu:preflight` and the live test.
 | Transcribe (Whisper large-v3-turbo) | | |
 | Translate (MADLAD-400 3B) | | |
 | Voice (MeloTTS + OpenVoice V2) | | |
+| Lip sync (TBDub V1.1 Student) | | |
 | Lip sync (MuseTalk 1.5) | | |
 
 **Output sizes per language**

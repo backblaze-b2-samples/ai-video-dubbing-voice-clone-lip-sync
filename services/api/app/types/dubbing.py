@@ -11,6 +11,9 @@ StageName = Literal["extract", "transcribe", "translate", "voice", "lipsync"]
 StageStatus = Literal["pending", "running", "done", "failed", "stale"]
 JobStatus = Literal["queued", "running", "succeeded", "failed", "refused", "partial"]
 TranslatorId = Literal["madlad400-3b-mt", "m2m100-1.2b"]
+LipSyncModelId = Literal["tbdub-v1.1-student", "musetalk-1.5"]
+TBDUB_MODEL: LipSyncModelId = "tbdub-v1.1-student"
+MUSETALK_MODEL: LipSyncModelId = "musetalk-1.5"
 
 SLUG_PATTERN = r"^[a-z0-9][a-z0-9-]{0,62}$"
 
@@ -71,6 +74,7 @@ class DubbingManifest(ResponseModel):
     target_languages: list[str]
     translator: TranslatorId
     lip_sync: bool
+    lip_sync_model: LipSyncModelId = MUSETALK_MODEL
     status: JobStatus = "queued"
     stages: list[StageRecord] = Field(default_factory=list)
     variants: list[VariantRecord] = Field(default_factory=list)
@@ -113,6 +117,10 @@ class CreateJobRequest(BaseModel):
     source_lang: str | None = None
     translator: TranslatorId | None = None
     lip_sync: bool = True
+    lip_sync_model: LipSyncModelId = Field(
+        default=MUSETALK_MODEL, description="New clients should send their chosen model. "
+        "Omitting this field preserves the MuseTalk behavior of legacy clients.",
+    )
 
 
 class JobSummary(ResponseModel):

@@ -33,6 +33,7 @@ from app.repo import dubbing_keys as keys  # noqa: E402
 from app.service.container import build_services  # noqa: E402
 from app.service.errors import DubbingError  # noqa: E402
 from app.types import CreateJobRequest, CreateSpeakerRequest  # noqa: E402
+from app.types.dubbing import MUSETALK_MODEL, TBDUB_MODEL  # noqa: E402
 
 
 def out(obj) -> None:
@@ -71,6 +72,7 @@ def main() -> int:
     r.add_argument("--langs", default="es,fr")
     r.add_argument("--source-lang")
     r.add_argument("--translator", choices=["madlad400-3b-mt", "m2m100-1.2b"])
+    r.add_argument("--lipsync-model", choices=[TBDUB_MODEL, MUSETALK_MODEL], default=TBDUB_MODEL)
     r.add_argument("--no-lip-sync", action="store_true")
     for name in ("resume", "status"):
         sub.add_parser(name).add_argument("--video-id", required=True)
@@ -108,7 +110,7 @@ def main() -> int:
                 video_id=args.video_id, source_key=source, speaker_id=args.speaker_id,
                 target_languages=[x.strip() for x in args.langs.split(",") if x.strip()],
                 source_lang=args.source_lang, translator=args.translator,
-                lip_sync=not args.no_lip_sync)).manifest)
+                lip_sync=not args.no_lip_sync, lip_sync_model=args.lipsync_model)).manifest)
         elif args.cmd == "resume":
             out(services.jobs.run(args.video_id).manifest)
         elif args.cmd == "rerender":

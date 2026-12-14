@@ -2,7 +2,7 @@
 <!-- gen:begin readme-header -->
 # AI Video Dubbing Voice Clone Lip Sync
 
-Every language variant, every intermediate and the consent behind the voice, kept together in B2. Dub a source video into several languages with open models on one GPU (Whisper, MADLAD-400, OpenVoice V2 with MeloTTS, MuseTalk 1.5), cloning a voice only from a consented reference sample, and keep every stage output and language variant in Backblaze B2 under one job with a manifest.
+Every language variant, every intermediate and the consent behind the voice, kept together in B2. Dub a source video into several languages with open models on one GPU (Whisper, MADLAD-400, OpenVoice V2 with MeloTTS, TBDub V1.1 Student), cloning a voice only from a consented reference sample, and keep every stage output and language variant in Backblaze B2 under one job with a manifest.
 
 Built for developers and AI coding agents: the scaffolding, the storage
 wiring and the agent-facing docs are already done, so you start on your
@@ -19,7 +19,7 @@ app's own features instead of rebuilding the same shell. Storage is
 - Bucket Explorer — browse, preview and download every object in the bucket
 - Metadata Extraction — image dimensions, EXIF, PDF info, checksums in the explorer
 - Settings — theme, default languages, translation model and review link lifetime
-- Backend with a strict layered architecture and structural tests (FastAPI, Python 3.12+, boto3, Pydantic v2, PyTorch, Transformers, OpenVoice, MeloTTS, MuseTalk, ffmpeg)
+- Backend with a strict layered architecture and structural tests (FastAPI, Python 3.12+, boto3, Pydantic v2, PyTorch, Transformers, OpenVoice, MeloTTS, TBDub, MuseTalk, ffmpeg)
 - Agent-optimized docs — your AI coding agent can read the repo and start contributing immediately
 <!-- gen:end readme-header -->
 
@@ -59,9 +59,10 @@ with open models; for hosted voice and video providers, see
    lighter M2M100 1.2B).
 5. **Voice cloning**: MeloTTS text-to-speech speaks each segment, OpenVoice V2 converts it to the
    consented speaker's tone color, and each segment is time-fitted to its slot.
-6. **Lip sync** the dubbed audio to the speaker's mouth with MuseTalk 1.5 and a
-   MediaPipe lower-face blend mask; every
-   render is labelled AI-dubbed in object metadata, MP4 tags and the manifest.
+6. **Lip sync** the dubbed audio with TBDub V1.1 Student on a Linux host
+   with CUDA 12.8. Select MuseTalk 1.5 for Apple MPS or for CUDA hosts without
+   the TBDub runtime. Every render carries the AI-dubbed label in B2 object
+   metadata, MP4 tags and the job manifest.
 7. **Review**: inline players and presigned review links per variant.
 
 Stages load one model family at a time and release it before the next, so peak
@@ -69,10 +70,9 @@ GPU memory is the largest single stage. The manifest is written after every
 stage; Run / Resume skips any stage whose stored output still matches its
 recorded SHA-256.
 
-**Lip sync quality is limited.** MuseTalk 1.5 regenerates a 256x256 mouth
-region, so the lip-synced mouth looks visibly softer than the rest of the frame.
-Turn lip sync off on the New job form to keep the original video with only the
-dubbed audio.
+**MuseTalk quality.** MuseTalk 1.5 regenerates a 256x256 mouth region, so
+the mouth looks visibly softer than the rest of the frame. Turn lip sync off
+on the New job form to keep the original video with the dubbed audio.
 
 ## Quick Start
 
@@ -142,8 +142,8 @@ install step. That is expected.
 ### 4. Run the app with models
 
 To dub on your own machine, stop `pnpm dev` first (Ctrl+C in its terminal).
-Every stage runs on an Apple-silicon Mac (MPS): a 10 s clip takes about 6
-minutes end to end, most of it lip sync. You need
+The local model stack runs on Apple silicon (MPS) with MuseTalk 1.5.
+You need
 [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 Install the model stack once. It creates a Python 3.11 virtualenv outside the
@@ -162,14 +162,14 @@ pnpm dev:models
 ```
 
 It uses the lighter M2M100 translation model by default (set `TRANSLATOR` to
-change it). Then dub a 10 to 30 s clip into Spanish and French. On Linux or WSL2
-without a GPU the same commands work, but lip sync falls back to audio-only dubs
-unless `LIPSYNC_ALLOW_CPU=1`.
+change it). Then dub a short clip into Spanish and French. The form selects
+MuseTalk when TBDub is unavailable. Without either model, it creates audio-only
+dubs. Set `LIPSYNC_ALLOW_CPU=1` to enable a slow MuseTalk CPU attempt.
 
-**On a GPU host (the intended setup).** Follow
-[infra/gpu-vm/README.md](infra/gpu-vm/README.md): an NVIDIA A40 48 GB runbook with
-the driver check, the model install, the VRAM preflight and an SSH tunnel to the
-web UI.
+**On a GPU host.** Install TBDub in its own Python 3.10 environment, set
+`TBDUB_PYTHON` to its interpreter, and download the pinned Student weights.
+The runbook covers the R570+ driver check, model installation, VRAM preflight,
+and SSH tunnel for the web UI. [GPU host runbook](infra/gpu-vm/README.md)
 
 ### Supported local environments
 
@@ -212,7 +212,7 @@ The full table, the license notes and the models considered and excluded are in
 - TypeScript, Next.js 16, React 19, Tailwind v4, shadcn/ui, TanStack Query
 - Python 3.12+ (API, tests, CI), FastAPI, boto3, Pydantic v2, imageio-ffmpeg
 - Model stack (Python 3.11): PyTorch 2.0.1, Transformers, MeloTTS, OpenVoice V2,
-  MuseTalk 1.5, MMPose (DWPose), MediaPipe
+  TBDub V1.1 Student, MuseTalk 1.5 (fallback), MMPose (DWPose), MediaPipe
 - Backblaze B2 (S3-compatible API): one boto3 client with the
   `b2ai-video-dubbing-language-variants` user agent, endpoint derived from `B2_REGION`
 - pnpm workspaces (monorepo)
@@ -286,9 +286,9 @@ API is meant to run on a private host, and the model licenses
 ([docs/models.md](docs/models.md)) are yours to check against your use.
 
 **Does it need a GPU?**
-A CUDA GPU or an Apple-silicon Mac. Every stage, lip sync included, runs on
-CUDA or Apple MPS. On CPU only, variants are audio-only dubs unless you set
-`LIPSYNC_ALLOW_CPU=1`.
+TBDub requires a Linux CUDA host with the CUDA 12.8 runtime. MuseTalk supports
+CUDA and Apple MPS. On CPU-only hosts the form defaults to audio-only dubs.
+Set `LIPSYNC_ALLOW_CPU=1` to enable a slow MuseTalk CPU attempt.
 
 **Can it dub several speakers in one video?**
 No. The pipeline dubs one speaker per video; speaker diarization is out of scope.

@@ -24,6 +24,7 @@ from app.repo import media_ffmpeg as media
 from app.service.container import build_services
 from app.service.errors import ConsentError
 from app.types import CreateJobRequest, CreateSpeakerRequest, TranslationEdit
+from app.types.dubbing import TBDUB_MODEL
 
 pytestmark = [pytest.mark.live, pytest.mark.gpu]
 
@@ -58,7 +59,8 @@ def _source_key(services) -> str:
 def test_dubbing_end_to_end(services, tmp_path, monkeypatch):
     source = _source_key(services)
     request = CreateJobRequest(video_id=VIDEO_ID, source_key=source, speaker_id=SPEAKER_ID,
-                               target_languages=["es", "fr"], lip_sync=True)
+                               target_languages=["es", "fr"], lip_sync=True,
+                               lip_sync_model=os.getenv("DUBBING_TEST_LIPSYNC_MODEL", TBDUB_MODEL))
 
     # 1. No consent record: refused before any model loads.
     with pytest.raises(ConsentError) as err:
@@ -97,7 +99,11 @@ def test_dubbing_end_to_end(services, tmp_path, monkeypatch):
     # 4. Three AI labels on both variants; review links serve video/mp4.
     import httpx
 
+    assert {variant.language for variant in m.variants} == {"es", "fr"}
+    assert all(record.model == request.lip_sync_model for record in m.stages
+               if record.stage == "lipsync")
     for variant in m.variants:
+        assert variant.lip_synced
         assert services.store.head(variant.key).metadata["ai-dubbed"] == "true"
         local = services.store.download(variant.key, tmp_path / f"{variant.language}.mp4")
         assert media.read_container_tags(local)["ai_dubbed"] == "true"

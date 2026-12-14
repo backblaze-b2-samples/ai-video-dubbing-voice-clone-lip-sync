@@ -19,6 +19,7 @@ from app.types import (
     TranslationDoc,
     VariantRecord,
 )
+from app.types.dubbing import TBDUB_MODEL
 
 AI_LABEL = "AI-dubbed"
 
@@ -179,8 +180,19 @@ def run_lipsync(ctx: StageContext, m: DubbingManifest, lang: str) -> StageOutput
     audio = ctx.local(keys.audio_key(m.video_id, lang), f"{lang}-audio.wav")
     out = ctx.work / f"{lang}.mp4"
     tags = ai_tags(m.video_id, lang)
-    lip_synced = m.lip_sync and a.lipsync_available
-    if lip_synced:
+    use_tbdub = m.lip_sync and m.lip_sync_model == TBDUB_MODEL
+    lip_synced = m.lip_sync and (use_tbdub or a.lipsync_available)
+    if use_tbdub:
+        if "tbdub-video" not in ctx.cache:
+            reason = a.lipsync_unavailable_reason(TBDUB_MODEL)
+            if reason:
+                raise RuntimeError(reason)
+            ctx.cache["tbdub-video"] = a.tbdub.prepare_video(src, ctx.work / "source-25fps.mp4")
+        video = a.tbdub.render(ctx.cache["tbdub-video"], audio, ctx.work / f"{lang}-tbdub")
+        media.mux(video, audio, out, tags, m.source.duration_s or None)
+        model = TBDUB_MODEL
+        rev, lic = _spec_fields(model)
+    elif lip_synced:
         fps = a.lipsync.render(src, audio, ctx.work / f"{lang}-frames", ctx.work,
                                on_progress=ctx.report)
         media.encode_frames(ctx.work / f"{lang}-frames", fps, audio, out, tags)

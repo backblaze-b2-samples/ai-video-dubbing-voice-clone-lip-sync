@@ -14,6 +14,8 @@ verifies the license.
 
 from dataclasses import dataclass, field
 
+from app.types.dubbing import MUSETALK_MODEL, TBDUB_MODEL
+
 # Licenses every model must carry. The one exception is below.
 ALLOWED_LICENSES = frozenset({"mit", "apache-2.0", "bsd-3-clause"})
 # MeloTTS's Spanish text frontend (BETO) is CC-BY-4.0. CC-BY-4.0 permits
@@ -111,7 +113,18 @@ REGISTRY: tuple[ModelSpec, ...] = (
         "apache-2.0", role="text-frontend", language="ko",
         notes="License from the upstream repository github.com/kiyoungkim1/LMkor "
               "(Apache-2.0); the Hub card declares none."),
-    _hf("musetalk-1.5", "lipsync", "TMElyralab/MuseTalk",
+    _git("tbdub-code", "lipsync", "TaoLiveAIGC/TBDub",
+         "19e18e4ba8e2a19e6716cb38110ee2de1dae9bb3", "apache-2.0"),
+    _hf(TBDUB_MODEL, "lipsync", "TaoLiveAIGC/TBDub",
+        "b1ac43698859d35bca475301834be9d6133472e2", "apache-2.0",
+        files=("tbdub_student.safetensors", "null_prompt_emb.pt", "config.json")),
+    _hf("tbdub-wan-vae", "lipsync", "KlingTeam/X-Dub",
+        "c84e9612b7c1160f06ea609882e12efd83cacbbe", "apache-2.0",
+        files=("Wan2.2_VAE.safetensors",)),
+    _hf("tbdub-hubert-large", "lipsync", "facebook/hubert-large-ll60k",
+        "ff022d095678a2995f3c49bab18a96a9e553f782", "apache-2.0",
+        files=("config.json", "preprocessor_config.json", "pytorch_model.bin")),
+    _hf(MUSETALK_MODEL, "lipsync", "TMElyralab/MuseTalk",
         "c9ac4cdcedcae22c186fbbf67261961e246c4760", "mit",
         files=("musetalkV15/unet.pth", "musetalkV15/musetalk.json"),
         notes="Weights released for any purpose, including commercial use."),
@@ -158,7 +171,6 @@ BASE_SPEAKER_SE = {"en": "en-us", "es": "es", "fr": "fr", "zh": "zh", "ja": "jp"
 TRANSLATORS: tuple[str, ...] = ("madlad400-3b-mt", "m2m100-1.2b")
 ASR_MODEL = "whisper-large-v3-turbo"
 VOICE_MODEL = "openvoice-v2"
-LIPSYNC_MODEL = "musetalk-1.5"
 
 _BY_ID = {spec.id: spec for spec in REGISTRY}
 

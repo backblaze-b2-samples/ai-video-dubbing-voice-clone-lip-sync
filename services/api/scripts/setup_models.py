@@ -1,6 +1,7 @@
-"""Download every pinned model and the MuseTalk code onto the GPU host.
+"""Download the pinned models and optional TBDub assets onto the GPU host.
 
-    pnpm models:setup                 # everything
+    pnpm models:setup                 # includes MuseTalk
+    pnpm models:setup -- --lipsync-model tbdub-v1.1-student
     pnpm models:setup -- --dry-run    # print the plan, download nothing
     pnpm models:setup -- --skip-lipsync
     pnpm models:setup -- --translator m2m100-1.2b   # one translator only
@@ -45,13 +46,15 @@ from app.config.models import (  # noqa: E402
     ModelSpec,
 )
 from app.repo import model_cache  # noqa: E402
+from app.repo.lipsync_tbdub import checkpoint_files  # noqa: E402
+from app.types.dubbing import MUSETALK_MODEL, TBDUB_MODEL  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 log = logging.getLogger("setup_models")
 
 # Where MuseTalk expects each weight, relative to .vendor/MuseTalk/models.
 MUSETALK_LAYOUT = {
-    "musetalk-1.5": "",
+    MUSETALK_MODEL: "",
     "sd-vae-ft-mse": "sd-vae",
     "whisper-tiny": "whisper",
     "dwpose": "dwpose",
@@ -64,8 +67,7 @@ def run(cmd: list[str], cwd: Path | None = None) -> str:
     return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def clone_musetalk(spec: ModelSpec, dry: bool) -> None:
-    target = model_cache.MUSETALK_DIR
+def clone_vendor(spec: ModelSpec, target: Path, dry: bool) -> None:
     log.info("code   %-28s %s@%s -> %s", spec.id, spec.repo, spec.revision[:12], target)
     if dry:
         return
@@ -76,7 +78,7 @@ def clone_musetalk(spec: ModelSpec, dry: bool) -> None:
     run(["git", "checkout", "--detach", spec.revision], cwd=target)
     head = run(["git", "rev-parse", "HEAD"], cwd=target)
     if head != spec.revision:
-        raise SystemExit(f"MuseTalk HEAD {head} != pinned {spec.revision}")
+        raise SystemExit(f"{spec.id} HEAD {head} != pinned {spec.revision}")
 
 
 def transformer_patterns(spec: ModelSpec) -> list[str]:
@@ -119,6 +121,24 @@ def fetch_hf(spec: ModelSpec, dry: bool) -> None:
         log.info("       pinned %s -> %s", ref, spec.revision[:12])
 
 
+def setup_tbdub(spec: ModelSpec, dry: bool) -> None:
+    clone_vendor(spec, model_cache.TBDUB_DIR, dry)
+    for asset, target in checkpoint_files(model_cache.TBDUB_DIR / "checkpoints"):
+        log.info("weight %-28s %s -> %s", asset.id, asset.revision[:12], target)
+        if dry:
+            continue
+        if asset.kind == "url":
+            source = model_cache.url_asset(asset)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.unlink(missing_ok=True)
+            target.symlink_to(source.resolve())
+        else:
+            from huggingface_hub import hf_hub_download
+
+            hf_hub_download(asset.repo, target.name, revision=asset.revision,
+                            local_dir=str(target.parent))
+
+
 def fetch_s3fd(dry: bool) -> None:
     hub = Path(os.environ.get("TORCH_HOME") or Path.home() / ".cache" / "torch") / "hub"
     target = hub / "checkpoints" / S3FD_WEIGHTS_URL.rsplit("/", 1)[-1]
@@ -139,20 +159,29 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="print the plan only")
     parser.add_argument("--skip-lipsync", action="store_true",
-                        help="skip MuseTalk and its weights (audio-only dubs)")
+                        help="skip all lip-sync models (audio-only dubs)")
+    parser.add_argument("--lipsync-model", choices=[MUSETALK_MODEL, TBDUB_MODEL],
+                        help="opt in to TBDub downloads alongside MuseTalk")
     parser.add_argument("--translator", choices=[*TRANSLATORS, "all"], default="all",
                         help="download only this translator (default: both)")
     args = parser.parse_args()
     model_cache.check_hf_endpoint()
 
+    tbdub_assets = {spec.id for spec, _ in checkpoint_files(model_cache.TBDUB_DIR)
+                    if spec.kind == "hf"}
     # The MuseTalk checkout first: its weights are downloaded into it.
     for spec in sorted(REGISTRY, key=lambda s: s.id != "musetalk-code"):
         if args.skip_lipsync and spec.id in LIPSYNC_IDS:
             continue
         if spec.stage == "translate" and args.translator not in ("all", spec.id):
             continue
-        if spec.id == "musetalk-code":
-            clone_musetalk(spec, args.dry_run)
+        if spec.id in tbdub_assets:
+            continue
+        if spec.id == "tbdub-code":
+            if not args.skip_lipsync and args.lipsync_model == TBDUB_MODEL:
+                setup_tbdub(spec, args.dry_run)
+        elif spec.id == "musetalk-code":
+            clone_vendor(spec, model_cache.MUSETALK_DIR, args.dry_run)
         elif spec.kind == "hf":
             fetch_hf(spec, args.dry_run)
         elif spec.kind == "url":

@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     # MuseTalk lip sync runs on CUDA or Apple MPS. Without either a lip-sync job
     # muxes the dubbed audio onto the source video; `1` forces a slow CPU try.
     lipsync_allow_cpu: bool = False
+    tbdub_python: str = ""
+    tbdub_cpu_offload: bool = False
     # Default and ceiling for presigned review links (S3 SigV4 caps at 7 days).
     review_link_ttl_seconds: int = 3600
     # Model mirrors are refused: anything other than huggingface.co fails fast.

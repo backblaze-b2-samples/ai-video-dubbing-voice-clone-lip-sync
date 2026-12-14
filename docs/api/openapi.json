@@ -111,6 +111,16 @@
             "title": "Lip Sync",
             "type": "boolean"
           },
+          "lip_sync_model": {
+            "default": "musetalk-1.5",
+            "description": "New clients should send their chosen model. Omitting this field preserves the MuseTalk behavior of legacy clients.",
+            "enum": [
+              "tbdub-v1.1-student",
+              "musetalk-1.5"
+            ],
+            "title": "Lip Sync Model",
+            "type": "string"
+          },
           "source_key": {
             "title": "Source Key",
             "type": "string"
@@ -301,6 +311,15 @@
             "title": "Lip Sync",
             "type": "boolean"
           },
+          "lip_sync_model": {
+            "default": "musetalk-1.5",
+            "enum": [
+              "tbdub-v1.1-student",
+              "musetalk-1.5"
+            ],
+            "title": "Lip Sync Model",
+            "type": "string"
+          },
           "schema_version": {
             "default": 1,
             "title": "Schema Version",
@@ -393,6 +412,7 @@
           "target_languages",
           "translator",
           "lip_sync",
+          "lip_sync_model",
           "status",
           "stages",
           "variants",
@@ -784,6 +804,40 @@
         "title": "JobView",
         "type": "object"
       },
+      "LipSyncModelInfo": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "id": {
+            "enum": [
+              "tbdub-v1.1-student",
+              "musetalk-1.5"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "id",
+          "available",
+          "reason"
+        ],
+        "title": "LipSyncModelInfo",
+        "type": "object"
+      },
       "LiveStatus": {
         "description": "In-process view of the worker, never persisted.",
         "properties": {
@@ -873,6 +927,14 @@
       },
       "ModelCatalog": {
         "properties": {
+          "default_lip_sync_model": {
+            "enum": [
+              "tbdub-v1.1-student",
+              "musetalk-1.5"
+            ],
+            "title": "Default Lip Sync Model",
+            "type": "string"
+          },
           "device": {
             "title": "Device",
             "type": "string"
@@ -882,6 +944,13 @@
               "type": "string"
             },
             "title": "Languages",
+            "type": "array"
+          },
+          "lip_sync_models": {
+            "items": {
+              "$ref": "#/components/schemas/LipSyncModelInfo"
+            },
+            "title": "Lip Sync Models",
             "type": "array"
           },
           "lipsync_available": {
@@ -910,6 +979,8 @@
           "translator",
           "device",
           "lipsync_available",
+          "default_lip_sync_model",
+          "lip_sync_models",
           "review_link_ttl_seconds"
         ],
         "title": "ModelCatalog",

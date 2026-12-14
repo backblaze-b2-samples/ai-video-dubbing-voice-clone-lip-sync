@@ -4,7 +4,7 @@
 ## Components
 
 <!-- gen:begin arch-components -->
-Dub a source video into several languages with open models on one GPU (Whisper, MADLAD-400, OpenVoice V2 with MeloTTS, MuseTalk 1.5), cloning a voice only from a consented reference sample, and keep every stage output and language variant in Backblaze B2 under one job with a manifest.
+Dub a source video into several languages with open models on one GPU (Whisper, MADLAD-400, OpenVoice V2 with MeloTTS, TBDub V1.1 Student), cloning a voice only from a consented reference sample, and keep every stage output and language variant in Backblaze B2 under one job with a manifest.
 
 - **apps/web/** — Next.js 16, React 19, Tailwind v4, shadcn/ui, TanStack Query
   - Dubbing Jobs (`/jobs/new`) — transcribe, translate, voice and lip-sync a source video per language
@@ -13,7 +13,7 @@ Dub a source video into several languages with open models on one GPU (Whisper, 
   - Variants and Review Links (`/variants`) — browse AI-dubbed variants and issue presigned review links
   - Bucket Explorer (`/files`) — browse, preview and download every object in the bucket
   - Settings (`/settings`) — theme, default languages, translation model and review link lifetime
-- **services/api/** — FastAPI, Python 3.12+, boto3, Pydantic v2, PyTorch, Transformers, OpenVoice, MeloTTS, MuseTalk, ffmpeg
+- **services/api/** (FastAPI, Python 3.12+, boto3, Pydantic v2, PyTorch, Transformers, OpenVoice, MeloTTS, TBDub, MuseTalk, ffmpeg)
   - REST API for every operation the frontend consumes, exported to `docs/api/openapi.json`
   - Backblaze B2 (S3-compatible API) access isolated in the `repo/` layer
   - Job Manifest — per-video record of every stage output, checksum, model revision, license and consent
@@ -32,7 +32,7 @@ types/     Pydantic models (manifest, consent record, requests, views), no logic
 config/    Settings and the pinned model registry (config/models.py)
   |
 repo/      Every external system: boto3 (B2), ffmpeg, and the lazy model
-           adapters (Whisper, MADLAD/M2M100, MeloTTS+OpenVoice, MuseTalk, MediaPipe)
+           adapters (Whisper, MADLAD/M2M100, MeloTTS+OpenVoice, TBDub, MuseTalk, MediaPipe)
   |
 service/   Consent gate, jobs, pipeline + stages, job queue, review links
   |
@@ -112,7 +112,7 @@ See [docs/SECURITY.md](docs/SECURITY.md) for full security documentation.
 - **Frontend -> API**: CORS-restricted to configured origins; `CORSMiddleware` is outermost so even 500s carry CORS headers ([docs/RELIABILITY.md](docs/RELIABILITY.md#error-handling)). A per-IP rate limiter sits inside it. The API has no authentication: on a GPU host it binds to `127.0.0.1` behind an SSH tunnel.
 - **API -> B2**: application key, SigV4, user agent `b2ai-video-dubbing-language-variants`, endpoint derived from `B2_REGION`.
 - **Browser -> B2**: presigned PUTs (15 min, size and content type signed in) for sources and reference samples; presigned GETs for previews and review links (60 s to 7 days). The bucket stays private.
-- **API -> Hugging Face / GitHub**: pinned revisions only, at setup time; MeloTTS runs Hub-offline.
+- **API -> Hugging Face / GitHub**: pinned revisions only, at setup time. MeloTTS and TBDub run with the Hub offline.
 
 ## Data Flows
 
@@ -122,6 +122,13 @@ See [docs/SECURITY.md](docs/SECURITY.md) for full security documentation.
 - **Fix one language**: `PUT .../translation` (marks voice + lip sync stale) -> `POST .../rerender` (deletes the stale variant, re-runs that language only)
 - **Review**: `POST /jobs/{id}/review-links` -> presigned GETs per variant
 - **Explorer**: `GET /files` lists the whole bucket; deleting under `dubbing/` answers 409
+
+The manifest stores the selected lip-sync model. With TBDub, the worker
+normalizes the source to 25 fps once per run and starts a Python 3.10 child
+process for each target language after voice synthesis releases its models.
+Each child exits before the next language starts. MuseTalk uses the API's
+in-process model stack and frame encoder. Both publish to the same variant
+keys and attach the same AI-dubbed labels.
 
 ## Observability
 
