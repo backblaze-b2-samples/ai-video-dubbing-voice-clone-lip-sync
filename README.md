@@ -199,10 +199,10 @@ change it). Then dub a short clip into Spanish and French. The form selects
 MuseTalk when TBDub is unavailable. Without either model, it creates audio-only
 dubs. Set `LIPSYNC_ALLOW_CPU=1` to enable a slow MuseTalk CPU attempt.
 
-**On a GPU host.** Install TBDub in its own Python 3.10 environment, set
-`TBDUB_PYTHON` to its interpreter, and download the pinned Student weights.
-The runbook covers the R570+ driver check, model installation, VRAM preflight,
-and SSH tunnel for the web UI. [GPU host runbook](infra/gpu-vm/README.md)
+**On a GPU host.** Use `bash infra/gpu-vm/setup.sh` to install the API and
+models. Run `bash infra/gpu-vm/setup.sh start` after configuring B2. The runbook
+covers the driver check, verification, and SSH tunnel for the web UI.
+[GPU host runbook](infra/gpu-vm/README.md)
 
 ### Supported local environments
 

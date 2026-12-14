@@ -146,7 +146,7 @@
       "name": "TRANSLATOR",
       "required": false,
       "secret": false,
-      "note": "`madlad400-3b-mt` (default) or `m2m100-1.2b` for smaller GPUs"
+      "note": "`madlad400-3b-mt` (default) or the lighter `m2m100-1.2b`"
     },
     {
       "name": "LIPSYNC_ALLOW_CPU",
@@ -158,7 +158,7 @@
       "name": "TBDUB_PYTHON",
       "required": false,
       "secret": false,
-      "note": "absolute path to the dedicated TBDub Python 3.10 interpreter on a CUDA 12.8 host"
+      "note": "path to the dedicated TBDub Python 3.10 interpreter (GPU start defaults to `$HOME/.venvs/tbdub/bin/python` when present)"
     },
     {
       "name": "TBDUB_CPU_OFFLOAD",

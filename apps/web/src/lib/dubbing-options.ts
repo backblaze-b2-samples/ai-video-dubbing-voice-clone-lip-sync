@@ -28,17 +28,16 @@ export const TRANSLATION_MODEL_LABEL = "Translation model";
 export const TRANSLATION_MODEL_DESCRIPTION =
   "Translates the transcript text into each target language. Voice cloning and lip sync are separate stages.";
 
-/** GPU memory figures are estimates: no per-model VRAM run has been recorded yet. */
 export const TRANSLATOR_OPTIONS = [
   {
     value: "madlad400-3b-mt",
     label: "MADLAD-400 3B",
-    hint: "Best quality; estimated to need a GPU with 16 GB or more (not yet measured).",
+    hint: "Best quality. Peaked at 5.8 GiB on the reference GPU.",
   },
   {
     value: "m2m100-1.2b",
     label: "M2M100 1.2B (light)",
-    hint: "Lighter; estimated to fit a GPU with less than 16 GB (not yet measured).",
+    hint: "Lighter translation model.",
   },
 ] as const;
 export type TranslatorId = (typeof TRANSLATOR_OPTIONS)[number]["value"];

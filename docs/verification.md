@@ -405,17 +405,19 @@ when `pnpm test:e2e` runs.
 ## GPU and live dubbing verification
 
 None of this runs in `pnpm verify` or CI: it needs the model stack, model
-weights, a GPU for lip sync, and real B2 credentials. Follow
-[infra/gpu-vm/README.md](../infra/gpu-vm/README.md) on the GPU host. Without a
-GPU host, `pnpm models:setup:local` installs the model stack in a local Python
-3.11 virtualenv and `pnpm dev:models` serves the API from it
-(`scripts/models-local.sh`). On Apple MPS, choose MuseTalk for lip sync.
+weights, a GPU for lip sync, and real B2 credentials. On the GPU host, run
+`bash infra/gpu-vm/setup.sh` with `--clip` and `--reference` to install the
+stack and run both checks below. [GPU host runbook](../infra/gpu-vm/README.md)
+
+For local model development, `pnpm models:setup:local` installs the model
+stack in a Python 3.11 virtualenv and `pnpm dev:models` serves the API from it.
+On Apple MPS, choose MuseTalk for lip sync.
 
 - **Preflight** runs transcribe, translate, voice and lip sync locally on a
-  short single-speaker clip. Pass `--lipsync-model tbdub-v1.1-student` to
-  `pnpm gpu:preflight -- --clip <clip> --reference <reference>` to require
-  TBDub, or `--lipsync-model musetalk-1.5` for MuseTalk. The PyTorch allocator
-  counter only covers the API process. TBDub's VRAM peak is sampled from
+  short single-speaker clip. To run preflight on its own, use
+  `pnpm gpu:preflight --clip <clip> --reference <reference>` with
+  `--lipsync-model tbdub-v1.1-student` or `--lipsync-model musetalk-1.5`.
+  The PyTorch allocator counter only covers the API process. TBDub's VRAM peak is sampled from
   its child PID using `nvidia-smi`. The command exits nonzero above 24 GiB by
   default. For TBDub under that budget, start with `TBDUB_CPU_OFFLOAD=1`.
   The table goes into
@@ -444,31 +446,42 @@ render quality.
 
 ### Results on the reference GPU
 
-To be filled from a GPU run on the reference hardware (a single NVIDIA A40 48 GB)
-with `pnpm gpu:preflight` and the live test.
+Preflight used a 10-second clip, French target (`fr`), and MADLAD-400 3B on
+one NVIDIA A40 48 GB with driver 580. The API virtual environment used
+torch `2.0.1+cu118`. The TBDub virtual environment used torch `2.9.0+cu128`.
 
-**Per-stage time and peak VRAM** (10 to 20 s clip, `es`)
+**Per-stage peak VRAM (GiB) and elapsed time (s)**
 
-| Stage | Peak VRAM (GiB) | Seconds |
-|---|---|---|
-| Transcribe (Whisper large-v3-turbo) | | |
-| Translate (MADLAD-400 3B) | | |
-| Voice (MeloTTS + OpenVoice V2) | | |
-| Lip sync (TBDub V1.1 Student) | | |
-| Lip sync (MuseTalk 1.5) | | |
+| Stage | TBDub with CPU offload | TBDub resident | MuseTalk 1.5 |
+|---|---:|---:|---:|
+| Transcribe (Whisper large-v3-turbo) | 1.71 GiB / 3.3 s | 1.71 GiB / 2.7 s | 1.71 GiB / 2.6 s |
+| Translate (MADLAD-400 3B) | 5.84 GiB / 17.7 s | 5.84 GiB / 18.2 s | 5.84 GiB / 17.6 s |
+| Voice (MeloTTS + OpenVoice V2) | 1.06 GiB / 20.2 s (first load) | 1.06 GiB / 7.9 s | 1.06 GiB / 7.8 s |
+| Lip sync | 14.91 GiB / 136.0 s | 27.64 GiB / 104.0 s | 7.32 GiB / 45.2 s |
+
+TBDub measurements used V1.1 Student. CPU offload used `TBDUB_CPU_OFFLOAD=1`.
+
+**Live end-to-end B2 test**
+
+Each run included a translation edit and one re-render.
+
+| Lip-sync model | Elapsed time |
+|---|---:|
+| TBDub V1.1 Student | 380.9 s |
+| MuseTalk 1.5 | 201.4 s |
 
 **Output sizes per language**
 
-| Language | translation.json | audio.wav | variant .mp4 |
-|---|---|---|---|
-| es | | | |
-| fr | | | |
+| Language | Translation | Voice audio | TBDub variant |
+|---|---:|---:|---:|
+| French (`fr`) | About 0.6 KB | 470.2 KB | 13.1 MB |
+| English (`en`) | About 0.6 KB | 470.2 KB | 13.0 MB |
 
-**Total stored per source video**
+**Total stored per source video in B2** (10-second clip, two target languages)
 
-| Source | Stage outputs | Variants | Manifest | Total |
-|---|---|---|---|---|
-| | | | | |
+| Source | Extracted audio | Transcript | Total |
+|---|---:|---:|---:|
+| 6.96 MB | 313.4 KB | 511 B | About 34 MB plus the manifest |
 
 ## When to run
 - After behavior change: run relevant subset

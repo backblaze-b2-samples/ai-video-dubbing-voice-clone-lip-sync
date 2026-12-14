@@ -23,7 +23,7 @@ defaults are saved in this browser.
 
 ## Inputs
 - defaultLanguages: checkbox group of `en es fr zh ja ko` (at least one; default Spanish and French)
-- translator: RadioGroup labelled "Default translation model" (text translation only; voice cloning and lip sync are separate stages), `madlad400-3b-mt` (default) or `m2m100-1.2b`; each option's GPU memory hint is an unmeasured estimate
+- The "Default translation model" radio group selects the model that translates transcript text. The MADLAD-400 3B option shows its measured peak of 5.8 GiB on the reference GPU. M2M100 1.2B is the lighter option. [Reference GPU results](../verification.md#results-on-the-reference-gpu)
 - lipSyncModel: RadioGroup labelled "Default lip-sync model". Defaults to TBDub V1.1 Student. The New job form uses MuseTalk if the saved preference is unavailable and MuseTalk is available.
 - reviewLinkTtl: Select, 15 min / 1 h / 24 h / 7 days (default 1 h)
 - theme: `light | dark | system`

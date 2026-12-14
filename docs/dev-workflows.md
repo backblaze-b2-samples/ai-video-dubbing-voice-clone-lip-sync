@@ -33,7 +33,7 @@ and the release process. Two companion docs carry the reference material:
 - App verification specs: `pnpm test:verify` (specs in the gitignored `apps/web/e2e/verify/`)
 - Live B2 connectivity (opt-in): `pnpm test:live:b2`
 - Model stack on this machine, without a GPU host: `pnpm models:setup:local` (Python 3.11 virtualenv at `MODELS_VENV`, default `~/.venvs/dubbing-models`; add `--skip-lipsync` to skip the OpenMMLab build and the lip sync weights), then `pnpm dev:models` (web + an API served from that virtualenv, `TRANSLATOR` defaulting to `m2m100-1.2b`; stop `pnpm dev` first). `pnpm dev:api` honors `API_VENV` (default `.venv`), which is how `dev:models` points it at the model virtualenv
-- GPU host only (model stack installed, see `infra/gpu-vm/README.md`): `pnpm models:setup` (pinned weights + MuseTalk checkout), `pnpm gpu:preflight` (peak VRAM per stage), `pnpm test:live:gpu` (live end-to-end dubbing test)
+- GPU host setup and verification: `bash infra/gpu-vm/setup.sh` installs the stack. Pass `--clip` and `--reference` to also run preflight and the live B2 tests. Use `bash infra/gpu-vm/setup.sh start` to serve the API. [GPU host runbook](../infra/gpu-vm/README.md)
 - Dubbing CLI without the UI: `services/api/.venv/bin/python services/api/scripts/dub.py --help`
 
 What each gate checks, its prerequisites, and how to recover when one fails:
