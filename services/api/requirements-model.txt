@@ -38,7 +38,7 @@ opencv-python-headless==4.9.0.80
 
 # pykakasi (MeloTTS's Japanese frontend) imports pkg_resources, which
 # setuptools removed after 80.x; without this pin `import melo.api` fails.
-setuptools==80.9.0
+setuptools==84.1.0
 
 # MeloTTS + OpenVoice import-time dependencies. The two packages themselves
 # are installed --no-deps from requirements-model-git.txt, because their own
