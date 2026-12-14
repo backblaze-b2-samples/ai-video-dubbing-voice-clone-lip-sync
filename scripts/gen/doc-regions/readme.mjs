@@ -127,6 +127,8 @@ const DOC_MAP_ROWS = [
   ["[docs/app-workflows.md](docs/app-workflows.md)", "User journeys"],
   ["[docs/dev-workflows.md](docs/dev-workflows.md)", "Engineering workflows, command index, releases"],
   ["[docs/verification.md](docs/verification.md)", "What each gate checks, and failure recovery"],
+  ["[docs/models.md](docs/models.md)", "Pinned models, their licenses, and models considered and excluded"],
+  ["[infra/gpu-vm/README.md](infra/gpu-vm/README.md)", "GPU host runbook: install, preflight, live test, SSH tunnel"],
   ["[docs/frontend-conventions.md](docs/frontend-conventions.md)", "Frontend conventions, screens, data fetching"],
   ["[docs/SECURITY.md](docs/SECURITY.md)", "Security principles"],
   ["[docs/RELIABILITY.md](docs/RELIABILITY.md)", "Reliability expectations"],

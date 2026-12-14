@@ -36,6 +36,22 @@ export const COMMANDS = [
   { script: "dev:web", invoke: "pnpm dev:web", group: "Run", short: "frontend only" },
   { script: "dev:api", invoke: "pnpm dev:api", group: "Run", short: "backend only" },
   {
+    script: "models:setup:local",
+    invoke: "pnpm models:setup:local",
+    group: "Run",
+    short: "install the model stack in a local Python 3.11 venv (no GPU host)",
+    readme:
+      "Install the model stack and pinned weights in a Python 3.11 virtualenv outside the repo (`MODELS_VENV`, default `~/.venvs/dubbing-models`); add `--skip-lipsync` to skip lip sync",
+  },
+  {
+    script: "dev:models",
+    invoke: "pnpm dev:models",
+    group: "Run",
+    short: "frontend + an API that runs the models from that venv",
+    readme:
+      "Start frontend + an API that runs the models from that virtualenv (`TRANSLATOR` defaults to `m2m100-1.2b`); stop `pnpm dev` first",
+  },
+  {
     script: "wait-ready",
     invoke: "pnpm wait-ready",
     group: "Run",

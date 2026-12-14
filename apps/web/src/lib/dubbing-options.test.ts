@@ -6,8 +6,13 @@ import {
   firstFailedStage,
   isActive,
   languageLabel,
+  LIPSYNC_QUALITY_NOTE,
   statusTone,
   TARGET_LANGUAGES,
+  TRANSLATION_MODEL_DESCRIPTION,
+  TRANSLATION_MODEL_LABEL,
+  TRANSLATOR_OPTIONS,
+  translatorLabel,
   TTL_OPTIONS,
   ttlLabel,
 } from "./dubbing-options";
@@ -27,6 +32,30 @@ describe("dubbing options", () => {
     expect(TTL_OPTIONS.map((o) => o.label)).toEqual(["15 min", "1 h", "24 h", "7 days"]);
     expect(Math.max(...TTL_OPTIONS.map((o) => o.seconds))).toBe(604_800);
     expect(ttlLabel(3600)).toBe("1 h");
+  });
+
+  it("names the translator as the text translation model, separate from voice", () => {
+    expect(TRANSLATION_MODEL_LABEL).toBe("Translation model");
+    expect(TRANSLATION_MODEL_DESCRIPTION).toBe(
+      "Translates the transcript text into each target language. Voice cloning and lip sync are separate stages.",
+    );
+  });
+
+  it("labels a job's translation model by its display name", () => {
+    expect(translatorLabel("m2m100-1.2b")).toBe("M2M100 1.2B (light)");
+    expect(translatorLabel("unknown-model")).toBe("unknown-model");
+  });
+
+  it("states the GPU memory hints as unmeasured estimates", () => {
+    for (const option of TRANSLATOR_OPTIONS) {
+      expect(option.hint).toMatch(/estimated/i);
+      expect(option.hint).toMatch(/not yet measured/i);
+    }
+  });
+
+  it("warns that MuseTalk 1.5 lip sync quality is limited", () => {
+    expect(LIPSYNC_QUALITY_NOTE).toMatch(/256x256/);
+    expect(LIPSYNC_QUALITY_NOTE).toMatch(/limited/);
   });
 
   it("maps statuses to badge tones and polling", () => {

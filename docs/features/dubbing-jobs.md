@@ -1,4 +1,4 @@
-<!-- last_verified: 2026-11-26 -->
+<!-- last_verified: 2026-12-14 -->
 # Feature: Dubbing Jobs
 
 ## Purpose
@@ -41,7 +41,7 @@ cloned voice, lip-sync it, and keep every intermediate in B2 under one job.
 - The worker runs stage-major: extract, transcribe, every translate, every voice, every lip sync. Each model family is loaded once and released (`del`, `gc.collect()`, `torch.cuda.empty_cache()`) before the next, so peak memory is the largest single stage
 - Translate: MADLAD-400 is sentence-level, so each Whisper segment is split into sentences, translated one sentence per input and rejoined (`translate_madlad.py::split_sentences`); a segment holding a sentence end plus the next fragment otherwise loses its first sentence
 - Voice: MeloTTS speaks each segment in the target language, OpenVoice V2 converts it to the speaker's tone color, `time_fit()` stretches it into its slot (`atempo` 0.8 to 1.25, then pad or trim), `assemble_track()` lays the segments on silence of the source duration
-- Lip sync: MuseTalk 1.5 at 25 fps, blended with a MediaPipe lower-face mask, encoded with the dubbed track; without CUDA or MPS the dubbed track is muxed onto the source (`lip_synced: false`, warning on the job)
+- Lip sync: MuseTalk 1.5 at 25 fps, blended with a MediaPipe lower-face mask, encoded with the dubbed track; without CUDA or MPS the dubbed track is muxed onto the source (`lip_synced: false`, warning on the job). Lip sync quality with this model is limited: MuseTalk 1.5 regenerates a 256x256 mouth region, so the mouth looks visibly softer than the rest of the frame; the New job form says so next to the lip sync switch
 - The manifest is written after every stage
 
 ## Edge Cases

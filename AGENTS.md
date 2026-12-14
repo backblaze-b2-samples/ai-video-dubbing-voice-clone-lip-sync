@@ -110,36 +110,38 @@ no git work tree, the whole group) that git cannot answer for is reported as
 <!-- gen:begin agents-commands -->
 ```bash
 # Run
-pnpm run setup         # idempotent cold-start setup (.env copy, deps, venv)
-pnpm run doctor        # preflight environment check (also runs before pnpm dev)
-pnpm dev               # start both frontend and backend
-pnpm dev:web           # frontend only
-pnpm dev:api           # backend only
-pnpm wait-ready        # block until web + API answer, then exit (no sleep/curl polling)
+pnpm run setup           # idempotent cold-start setup (.env copy, deps, venv)
+pnpm run doctor          # preflight environment check (also runs before pnpm dev)
+pnpm dev                 # start both frontend and backend
+pnpm dev:web             # frontend only
+pnpm dev:api             # backend only
+pnpm models:setup:local  # install the model stack in a local Python 3.11 venv (no GPU host)
+pnpm dev:models          # frontend + an API that runs the models from that venv
+pnpm wait-ready          # block until web + API answer, then exit (no sleep/curl polling)
 
 # Generate
-pnpm contract:export   # export deterministic FastAPI OpenAPI JSON
-pnpm contract:check    # check OpenAPI artifact + frontend client routes
-pnpm gen:api           # regenerate shared types, client routes and query keys
-pnpm gen:docs          # regenerate the doc regions from docs/exec-plans/sample.json
-pnpm gen:check         # fail if any generated file or doc region is stale
+pnpm contract:export     # export deterministic FastAPI OpenAPI JSON
+pnpm contract:check      # check OpenAPI artifact + frontend client routes
+pnpm gen:api             # regenerate shared types, client routes and query keys
+pnpm gen:docs            # regenerate the doc regions from docs/exec-plans/sample.json
+pnpm gen:check           # fail if any generated file or doc region is stale
 
 # Test & Lint
-pnpm check:agent-docs  # agent instruction/documentation drift check
-pnpm verify            # credential-free canonical non-live pre-PR suite
-pnpm verify:api        # backend half of verify (lint, tests, structure)
-pnpm verify:web        # frontend half of verify (generator drift, lint, unit tests, typecheck + build)
-pnpm verify:full       # doctor + verify + Playwright E2E (requires browser + live local app prerequisites)
-pnpm lint              # frontend lint (eslint)
-pnpm typecheck         # frontend TypeScript check without producing a build
-pnpm build             # frontend type check + build
-pnpm test:web          # frontend unit tests (vitest)
-pnpm lint:api          # backend lint (ruff)
-pnpm test:api          # backend tests (pytest)
-pnpm test:live:b2      # opt-in real B2 connectivity test (requires explicit flag)
-pnpm check:structure   # structural boundary tests
-pnpm test:e2e          # this app's own Playwright smoke suite (project: chromium)
-pnpm test:verify       # throwaway app verification specs in apps/web/e2e/verify/ (project: verify)
+pnpm check:agent-docs    # agent instruction/documentation drift check
+pnpm verify              # credential-free canonical non-live pre-PR suite
+pnpm verify:api          # backend half of verify (lint, tests, structure)
+pnpm verify:web          # frontend half of verify (generator drift, lint, unit tests, typecheck + build)
+pnpm verify:full         # doctor + verify + Playwright E2E (requires browser + live local app prerequisites)
+pnpm lint                # frontend lint (eslint)
+pnpm typecheck           # frontend TypeScript check without producing a build
+pnpm build               # frontend type check + build
+pnpm test:web            # frontend unit tests (vitest)
+pnpm lint:api            # backend lint (ruff)
+pnpm test:api            # backend tests (pytest)
+pnpm test:live:b2        # opt-in real B2 connectivity test (requires explicit flag)
+pnpm check:structure     # structural boundary tests
+pnpm test:e2e            # this app's own Playwright smoke suite (project: chromium)
+pnpm test:verify         # throwaway app verification specs in apps/web/e2e/verify/ (project: verify)
 ```
 <!-- gen:end agents-commands -->
 
@@ -217,6 +219,8 @@ If documentation and implementation conflict, update docs in the same PR. Docume
 | User journeys | [docs/app-workflows.md](docs/app-workflows.md) |
 | Engineering workflows, command index, releases | [docs/dev-workflows.md](docs/dev-workflows.md) |
 | What each gate checks; failure recovery | [docs/verification.md](docs/verification.md) |
+| Pinned models and licenses | [docs/models.md](docs/models.md) |
+| GPU host runbook | [infra/gpu-vm/README.md](infra/gpu-vm/README.md) |
 | Frontend conventions and data fetching | [docs/frontend-conventions.md](docs/frontend-conventions.md) |
 | Security principles | [docs/SECURITY.md](docs/SECURITY.md) |
 | Reliability expectations | [docs/RELIABILITY.md](docs/RELIABILITY.md) |

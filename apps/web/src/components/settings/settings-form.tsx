@@ -27,7 +27,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TARGET_LANGUAGES, TTL_OPTIONS, languageLabel } from "@/lib/dubbing-options";
+import {
+  TARGET_LANGUAGES,
+  TRANSLATION_MODEL_DESCRIPTION,
+  TRANSLATION_MODEL_LABEL,
+  TTL_OPTIONS,
+  languageLabel,
+} from "@/lib/dubbing-options";
 import {
   DUBBING_PREFERENCES_DEFAULTS,
   initialTranslator,
@@ -133,12 +139,12 @@ export function SettingsForm() {
 
             <FormField control={form.control} name="translator" render={({ field }) => (
               <FormItem>
-                <FormLabel>Default translator</FormLabel>
+                <FormLabel>Default {TRANSLATION_MODEL_LABEL.toLowerCase()}</FormLabel>
                 <FormControl>
                   <TranslatorOptions value={field.value} onChange={field.onChange} defaultId={serverDefault} />
                 </FormControl>
                 <FormDescription>
-                  Default is the API&apos;s configured translator (<code>TRANSLATOR</code>).
+                  {TRANSLATION_MODEL_DESCRIPTION} Default is the API&apos;s configured model (<code>TRANSLATOR</code>).
                 </FormDescription>
                 <FormMessage />
               </FormItem>
