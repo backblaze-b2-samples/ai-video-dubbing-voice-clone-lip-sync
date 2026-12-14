@@ -37,6 +37,8 @@ import {
   languageLabel,
   STAGE_LABELS,
   statusTone,
+  TRANSLATION_MODEL_LABEL,
+  translatorLabel,
 } from "@/lib/dubbing-options";
 import { useDeleteJob, useJob, useRunJob } from "@/lib/queries";
 import { LanguagePanel } from "./language-panel";
@@ -85,7 +87,7 @@ export function JobDetail() {
           <span className="text-sm text-muted-foreground">
             Speaker <Link href="/speakers" className="underline">{m.speaker_id}</Link> ·{" "}
             {languageLabel(m.source_lang)} → {m.target_languages.map(languageLabel).join(", ")} ·{" "}
-            {m.translator}
+            {TRANSLATION_MODEL_LABEL}: {translatorLabel(m.translator)}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -1,4 +1,4 @@
-<!-- last_verified: 2026-09-09 -->
+<!-- last_verified: 2026-12-14 -->
 # Dev Workflows
 
 Engineering workflows for this repo: the command index, the per-task checklists,
@@ -32,6 +32,7 @@ and the release process. Two companion docs carry the reference material:
 - E2E: `pnpm test:e2e` (run `pnpm --filter @ai-video-dubbing-voice-clone-lip-sync/web exec playwright install chromium` once first)
 - App verification specs: `pnpm test:verify` (specs in the gitignored `apps/web/e2e/verify/`)
 - Live B2 connectivity (opt-in): `pnpm test:live:b2`
+- Model stack on this machine, without a GPU host: `pnpm models:setup:local` (Python 3.11 virtualenv at `MODELS_VENV`, default `~/.venvs/dubbing-models`; add `--skip-lipsync` to skip the OpenMMLab build and the lip sync weights), then `pnpm dev:models` (web + an API served from that virtualenv, `TRANSLATOR` defaulting to `m2m100-1.2b`; stop `pnpm dev` first). `pnpm dev:api` honors `API_VENV` (default `.venv`), which is how `dev:models` points it at the model virtualenv
 - GPU host only (model stack installed, see `infra/gpu-vm/README.md`): `pnpm models:setup` (pinned weights + MuseTalk checkout), `pnpm gpu:preflight` (peak VRAM per stage), `pnpm test:live:gpu` (live end-to-end dubbing test)
 - Dubbing CLI without the UI: `services/api/.venv/bin/python services/api/scripts/dub.py --help`
 
@@ -118,10 +119,17 @@ release a major.
 
 Cut a release when external documentation is about to be written or refreshed,
 and when a breaking change has landed. Classify by reading the range, not the
-commit prefixes — a breaking change can land under a `feat:` or `fix:` message:
+commit prefixes: a breaking change can land under a `feat:` or `fix:` message.
+
+List the range and classify it against the table above:
 
 ```bash
-git log --oneline <last-tag>..main   # classify against the table above
+git log --oneline <last-tag>..main
+```
+
+Then tag and publish the release:
+
+```bash
 git tag v1.1.0 && git push origin v1.1.0
 gh release create v1.1.0 --generate-notes
 ```

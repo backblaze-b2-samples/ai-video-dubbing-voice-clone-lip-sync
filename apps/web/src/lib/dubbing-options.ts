@@ -21,19 +21,29 @@ export function languageLabel(code: string | null | undefined): string {
   return LANGUAGE_LABELS[code] ?? code.toUpperCase();
 }
 
+/** The `translator` field picks a text translation model, not a voice. */
+export const TRANSLATION_MODEL_LABEL = "Translation model";
+export const TRANSLATION_MODEL_DESCRIPTION =
+  "Translates the transcript text into each target language. Voice cloning and lip sync are separate stages.";
+
+/** GPU memory figures are estimates: no per-model VRAM run has been recorded yet. */
 export const TRANSLATOR_OPTIONS = [
   {
     value: "madlad400-3b-mt",
     label: "MADLAD-400 3B",
-    hint: "Best quality; wants a 16 GB+ GPU.",
+    hint: "Best quality; estimated to need a GPU with 16 GB or more (not yet measured).",
   },
   {
     value: "m2m100-1.2b",
     label: "M2M100 1.2B (light)",
-    hint: "Use it if your GPU has less than 16 GB.",
+    hint: "Lighter; estimated to fit a GPU with less than 16 GB (not yet measured).",
   },
 ] as const;
 export type TranslatorId = (typeof TRANSLATOR_OPTIONS)[number]["value"];
+/** Display name of a translation model id; an unknown id is shown as-is. */
+export function translatorLabel(id: string): string {
+  return TRANSLATOR_OPTIONS.find((o) => o.value === id)?.label ?? id;
+}
 /** Fallback only: the API's configured `TRANSLATOR` (from /models) is the default shown. */
 export const DEFAULT_TRANSLATOR: TranslatorId = "madlad400-3b-mt";
 
@@ -48,6 +58,10 @@ export const DEFAULT_TTL_SECONDS = 3600;
 export function ttlLabel(seconds: number): string {
   return TTL_OPTIONS.find((o) => o.seconds === seconds)?.label ?? `${seconds} s`;
 }
+
+/** Shown next to the lip sync switch: what MuseTalk 1.5 can and cannot deliver. */
+export const LIPSYNC_QUALITY_NOTE =
+  "Lip sync quality with this model is limited: MuseTalk 1.5 regenerates the mouth area at 256x256, so it looks visibly softer than the rest of the frame.";
 
 export const STAGE_LABELS: Record<string, string> = {
   extract: "Extract audio",

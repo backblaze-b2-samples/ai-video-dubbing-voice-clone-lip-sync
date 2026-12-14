@@ -1,4 +1,4 @@
-<!-- last_verified: 2026-09-09 -->
+<!-- last_verified: 2026-12-14 -->
 # Verification
 
 What each gate actually checks, and how to recover when one fails. Read this
@@ -145,9 +145,16 @@ path. Install the `pre-commit` command with your preferred isolated Python tool
 (for example, `pipx install pre-commit`), then enable the hooks so they run
 against staged changes on each commit:
 
+Install the hooks once:
+
 ```bash
 pre-commit install
-pre-commit run            # check currently staged files
+```
+
+Then check the currently staged files:
+
+```bash
+pre-commit run
 ```
 
 Run `pre-commit validate-config` after editing the configuration. The hooks
@@ -335,14 +342,27 @@ no running backend, so they work in a fresh clone.
 One checkout supports one active `pnpm verify`: concurrent Next.js builds
 contend for `apps/web/.next/lock`. For parallel agents, give each run its own
 Git worktree checked out at the commit it needs to verify, then run setup and
-verification inside that worktree:
+verification inside that worktree.
+
+Create the worktree at the commit to verify (for example `HEAD` for your current
+branch):
 
 ```bash
-git worktree add <path> <target-commit>   # e.g. HEAD to verify your current branch
+git worktree add <path> <target-commit>
+```
+
+Set it up and run the suite inside it:
+
+```bash
 cd <path>
 pnpm run setup
 pnpm verify
-git worktree remove <path>                 # remove the worktree when done
+```
+
+Remove the worktree when done:
+
+```bash
+git worktree remove <path>
 ```
 
 This is also the recovery path for shared-checkout contention. If a terminated
@@ -386,13 +406,16 @@ when `pnpm test:e2e` runs.
 
 None of this runs in `pnpm verify` or CI: it needs the model stack, model
 weights, a GPU for lip sync, and real B2 credentials. Follow
-[infra/gpu-vm/README.md](../infra/gpu-vm/README.md) on the GPU host.
+[infra/gpu-vm/README.md](../infra/gpu-vm/README.md) on the GPU host. Without a
+GPU host, `pnpm models:setup:local` installs the model stack in a local Python
+3.11 virtualenv and `pnpm dev:models` serves the API from it
+(`scripts/models-local.sh`); every stage runs on Apple MPS, slowly.
 
 - **Preflight** (`pnpm gpu:preflight -- --clip <clip> --reference <reference>`):
   runs transcribe, translate, voice and lip sync locally on a 10 to 20 s clip,
   one model family at a time, prints peak VRAM and seconds per stage and exits
-  non-zero if any stage peaks above 24 GiB. The table goes into the README
-  "GPU validation" section.
+  non-zero if any stage peaks above 24 GiB. The table goes into
+  [Results on the reference GPU](#results-on-the-reference-gpu).
 - **Live end-to-end test** (`DUBBING_TEST_SOURCE=<clip> DUBBING_TEST_REFERENCE=<reference>
   RUN_LIVE_B2_TESTS=1 pnpm test:live:gpu`, markers `live` and `gpu`), under a
   unique `selftest-<run id>` video and speaker id:
@@ -403,12 +426,37 @@ weights, a GPU for lip sync, and real B2 credentials. Follow
   5. editing one `es` segment and re-rendering `es` leaves every `fr` record unchanged;
   6. the S3 client carries the `b2ai-video-dubbing-language-variants` user agent and the endpoint derived from `B2_REGION`.
   Cleanup deletes only keys under the test ids.
-- **Human checks** (listening, transcript and translation review, timing, lip
-  sync) are recorded in the README table after each GPU run.
 
 The unit suite covers the same behaviors with fake adapters and an in-memory
 store (`tests/test_pipeline.py`, `test_consent.py`, `test_translation_edit.py`,
 `test_dubbing_media.py`), through real ffmpeg, without torch or B2.
+
+### Results on the reference GPU
+
+To be filled from a GPU run on the reference hardware (a single NVIDIA A40 48 GB)
+with `pnpm gpu:preflight` and the live test.
+
+**Per-stage time and peak VRAM** (10 to 20 s clip, `es`)
+
+| Stage | Peak VRAM (GiB) | Seconds |
+|---|---|---|
+| Transcribe (Whisper large-v3-turbo) | | |
+| Translate (MADLAD-400 3B) | | |
+| Voice (MeloTTS + OpenVoice V2) | | |
+| Lip sync (MuseTalk 1.5) | | |
+
+**Output sizes per language**
+
+| Language | translation.json | audio.wav | variant .mp4 |
+|---|---|---|---|
+| es | | | |
+| fr | | | |
+
+**Total stored per source video**
+
+| Source | Stage outputs | Variants | Manifest | Total |
+|---|---|---|---|---|
+| | | | | |
 
 ## When to run
 - After behavior change: run relevant subset

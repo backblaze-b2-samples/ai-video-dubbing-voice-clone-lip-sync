@@ -5,9 +5,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { TRANSLATOR_OPTIONS, type TranslatorId } from "@/lib/dubbing-options";
 
 /**
- * The translator radio list shared by the New job form and Settings. The
- * "Default" tag marks `defaultId`, the API's configured `TRANSLATOR`, so both
- * surfaces name the same default.
+ * The translation model radio list (text translation, not voice) shared by the
+ * New job form and Settings. The "Default" tag marks `defaultId`, the API's
+ * configured `TRANSLATOR`, so both surfaces name the same default.
  */
 export function TranslatorOptions({
   value,

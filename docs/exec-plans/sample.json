@@ -15,7 +15,7 @@
     { "title": "Variants and Review Links", "route": "/variants", "doc": "docs/features/variants-review.md", "summary": "browse AI-dubbed variants and issue presigned review links", "workflow_heading": "Review Variants" },
     { "title": "Bucket Explorer", "route": "/files", "doc": "docs/features/file-browser.md", "summary": "browse, preview and download every object in the bucket", "workflow_heading": "Browse the Bucket" },
     { "title": "Metadata Extraction", "route": null, "doc": "docs/features/metadata-extraction.md", "summary": "image dimensions, EXIF, PDF info, checksums in the explorer" },
-    { "title": "Settings", "route": "/settings", "doc": "docs/features/settings.md", "summary": "theme, default languages, translator and review link lifetime", "workflow_heading": "Change Preferences" }
+    { "title": "Settings", "route": "/settings", "doc": "docs/features/settings.md", "summary": "theme, default languages, translation model and review link lifetime", "workflow_heading": "Change Preferences" }
   ],
   "b2_surface": [
     { "operation": "presigned PUT", "why": "the browser uploads the source video and the reference sample straight to B2" },

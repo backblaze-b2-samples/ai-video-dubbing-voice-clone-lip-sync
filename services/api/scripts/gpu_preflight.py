@@ -5,8 +5,8 @@
 Runs the real adapters stage by stage, one model family at a time, exactly as
 the pipeline does: transcribe, translate, voice, lip sync. Records
 torch.cuda.max_memory_allocated() per stage and exits non-zero if any stage
-peaks above --limit-gib (default 24). Prints a Markdown table for the README
-"GPU validation" section. The clip and reference are supplied by the operator
+peaks above --limit-gib (default 24). Prints a Markdown table for the
+"Results on the reference GPU" section of docs/verification.md. The clip and reference are supplied by the operator
 (DUBBING_TEST_SOURCE / DUBBING_TEST_REFERENCE); the repository ships no media.
 """
 

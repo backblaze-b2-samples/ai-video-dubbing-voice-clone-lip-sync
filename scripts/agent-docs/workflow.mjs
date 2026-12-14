@@ -50,6 +50,8 @@ const CI_JOBS = ["verify-agent-docs", "verify-api", "verify-web"];
  *  chain lives in package.json and must not be pasted into docs. */
 const DOCUMENTED_COMMANDS = [
   "pnpm run setup",
+  "pnpm models:setup:local",
+  "pnpm dev:models",
   "pnpm check:agent-docs",
   "pnpm wait-ready",
   "pnpm contract:export",
@@ -70,6 +72,8 @@ const SCRIPT_ENTRY_POINTS = {
   setup: "scripts/setup.mjs",
   doctor: "scripts/doctor.mjs",
   "wait-ready": "scripts/wait-ready.mjs",
+  "models:setup:local": "scripts/models-local.sh",
+  "dev:models": "scripts/models-local.sh",
 };
 
 /** Whole-token match, so `pnpm verify` never matches `pnpm verify:api`. */

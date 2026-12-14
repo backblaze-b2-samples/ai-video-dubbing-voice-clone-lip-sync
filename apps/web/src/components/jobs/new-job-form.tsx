@@ -35,7 +35,13 @@ import { UploadProgress } from "@/components/upload/upload-progress";
 import { TranslatorOptions } from "./translator-options";
 import { useDirectUpload } from "@/components/upload/use-direct-upload";
 import { ApiError, uploadSource } from "@/lib/api-client";
-import { TARGET_LANGUAGES, languageLabel } from "@/lib/dubbing-options";
+import {
+  LIPSYNC_QUALITY_NOTE,
+  TARGET_LANGUAGES,
+  TRANSLATION_MODEL_DESCRIPTION,
+  TRANSLATION_MODEL_LABEL,
+  languageLabel,
+} from "@/lib/dubbing-options";
 import {
   initialTranslator,
   loadDubbingPreferences,
@@ -238,7 +244,7 @@ export function NewJobForm() {
 
             <FormField control={form.control} name="translator" render={({ field }) => (
               <FormItem>
-                <FormLabel>Translator</FormLabel>
+                <FormLabel>{TRANSLATION_MODEL_LABEL}</FormLabel>
                 <FormControl>
                   <TranslatorOptions
                     value={field.value}
@@ -246,7 +252,7 @@ export function NewJobForm() {
                     defaultId={serverDefaultTranslator(models?.translator)}
                   />
                 </FormControl>
-                <FormDescription>M2M100 if your GPU has less than 16 GB.</FormDescription>
+                <FormDescription>{TRANSLATION_MODEL_DESCRIPTION}</FormDescription>
                 <FormMessage />
               </FormItem>
             )} />
@@ -260,6 +266,7 @@ export function NewJobForm() {
                       ? "On when CUDA or Apple MPS is present. Off renders the dubbed audio on the original video."
                       : `Unavailable on ${models?.device ?? "this host"}: lip sync needs CUDA or Apple MPS. Variants will be audio-only dubs.`}
                   </FormDescription>
+                  <FormDescription>{LIPSYNC_QUALITY_NOTE}</FormDescription>
                 </div>
                 <FormControl>
                   <Switch checked={field.value} onCheckedChange={field.onChange} disabled={!lipsyncAvailable} />

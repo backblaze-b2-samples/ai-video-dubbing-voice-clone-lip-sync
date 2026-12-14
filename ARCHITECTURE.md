@@ -12,7 +12,7 @@ Dub a source video into several languages with open models on one GPU (Whisper, 
   - Translation Edit and Re-render (`/job`) — fix a translated segment and re-render only that language
   - Variants and Review Links (`/variants`) — browse AI-dubbed variants and issue presigned review links
   - Bucket Explorer (`/files`) — browse, preview and download every object in the bucket
-  - Settings (`/settings`) — theme, default languages, translator and review link lifetime
+  - Settings (`/settings`) — theme, default languages, translation model and review link lifetime
 - **services/api/** — FastAPI, Python 3.12+, boto3, Pydantic v2, PyTorch, Transformers, OpenVoice, MeloTTS, MuseTalk, ffmpeg
   - REST API for every operation the frontend consumes, exported to `docs/api/openapi.json`
   - Backblaze B2 (S3-compatible API) access isolated in the `repo/` layer
@@ -218,7 +218,7 @@ Generated — **never hand-edit**; change the source and re-run the command:
 - [Variants and Review Links](docs/features/variants-review.md) — browse AI-dubbed variants and issue presigned review links
 - [Bucket Explorer](docs/features/file-browser.md) — browse, preview and download every object in the bucket
 - [Metadata Extraction](docs/features/metadata-extraction.md) — image dimensions, EXIF, PDF info, checksums in the explorer
-- [Settings](docs/features/settings.md) — theme, default languages, translator and review link lifetime
+- [Settings](docs/features/settings.md) — theme, default languages, translation model and review link lifetime
 <!-- gen:end arch-core-features -->
 
 ## References

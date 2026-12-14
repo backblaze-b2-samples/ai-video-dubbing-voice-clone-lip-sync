@@ -1,9 +1,9 @@
-<!-- last_verified: 2026-11-26 -->
+<!-- last_verified: 2026-12-14 -->
 # Feature: Settings
 
 ## Purpose
-Set the defaults the dubbing screens open with (target languages, translator,
-review-link lifetime) and the theme. There is no account system, so the
+Set the defaults the dubbing screens open with (target languages, translation
+model, review-link lifetime) and the theme. There is no account system, so the
 defaults are saved in this browser.
 
 ## Used By
@@ -23,7 +23,7 @@ defaults are saved in this browser.
 
 ## Inputs
 - defaultLanguages: checkbox group of `en es fr zh ja ko` (at least one; default Spanish and French)
-- translator: RadioGroup, `madlad400-3b-mt` (default) or `m2m100-1.2b`
+- translator: RadioGroup labelled "Default translation model" (text translation only; voice cloning and lip sync are separate stages), `madlad400-3b-mt` (default) or `m2m100-1.2b`; each option's GPU memory hint is an unmeasured estimate
 - reviewLinkTtl: Select, 15 min / 1 h / 24 h / 7 days (default 1 h)
 - theme: `light | dark | system`
 
