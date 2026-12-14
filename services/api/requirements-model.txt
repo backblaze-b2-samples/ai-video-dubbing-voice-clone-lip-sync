@@ -10,7 +10,7 @@
 --find-links https://download.openmmlab.com/mmcv/dist/cu118/torch2.0/index.html
 
 # Core ML (versions MuseTalk documents)
-torch==2.0.1
+torch==2.13.0
 torchvision==0.15.2
 torchaudio==2.0.2
 transformers==4.39.2
